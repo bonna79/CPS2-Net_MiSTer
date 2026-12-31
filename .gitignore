@@ -1,0 +1,7 @@
+build/
+__pycache__/
+*.rom
+*.zip
+online_stats.json
+risultato*.txt
+mac.txt

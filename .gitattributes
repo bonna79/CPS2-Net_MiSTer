@@ -1,0 +1,5 @@
+*.rbf binary
+*.sh text eol=lf
+*.ini text eol=lf
+sd-card/cps2net/cps2* binary
+core/netlist/* linguist-generated

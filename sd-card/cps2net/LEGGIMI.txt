@@ -1,0 +1,41 @@
+CPS2-Net 1.0 beta per MiSTer
+E' una beta: la partita in LAN e' provata su due MiSTer veri, quella via Internet solo in simulazione. Funziona con un solo gioco: Super Street Fighter II X (ssf2xj).
+Guida completa: docs/GUIDA_IT.md nel repository CPS2-Net_MiSTer
+
+COSA SERVE A TUTTI E DUE
+- Un MiSTer con DE10-Nano e modulo SDRAM (il gioco occupa circa 24 MB), collegato alla rete con il cavo.
+- Le proprie ROM (non sono nel pacchetto): ssf2t.zip (versione unita, con dentro la cartella ssf2xj) e qsound.zip, in /media/fat/games/mame
+- Questo stesso pacchetto: core e programma devono essere identici.
+
+INSTALLAZIONE
+Copia le cartelle del pacchetto nella scheda SD, in /media/fat, unendole a quelle che ci sono gia'. Il core CPS2 normale non viene toccato.
+
+COME SI USA
+Menu principale, Scripts, cps2net. Si usa con la tastiera o con il pad: frecce per muoversi, Invio o tasto 1 per scegliere, Esc o tasto 2 per tornare indietro.
+
+GIOCA IN LAN
+Collega i due MiSTer allo stesso router con il cavo di rete. Il cavo diretto fra i due, senza router, non e' ancora stato provato sui MiSTer veri. Apri "Gioca in LAN" su tutti e due: si trovano da soli, si dividono i ruoli e il gioco parte. Non c'e' niente da scrivere.
+Ogni MiSTer riceve un indirizzo in piu' (198.18.x.x), usato solo per la partita: sparisce quando lo riavvii.
+Di base tutti i MiSTer usano lo stesso indirizzo MAC (02:03:04:05:06:07) e due uguali sulla stessa rete si disturbano: se succede, il menu ne cambia uno fino al riavvio. Per sistemarlo per sempre, su uno solo dei due: in /media/fat/linux/u-boot.txt cambia le ultime due cifre della riga ethaddr=, oppure, se la riga non c'e', aggiungi ethaddr=02:03:04:05:06:08. Poi riavvia.
+La chiave della partita passa in chiaro sulla rete di casa: va bene in casa, non su una rete con estranei.
+
+GIOCA ONLINE
+Compila i dati a video, poi "Salva e gioca". Restano salvati in cps2net/online.ini.
+- Giocatore: uno dei due mette 1, l'altro 2.
+- IP amico: l'indirizzo IP pubblico dell'altro.
+- Porta UDP: la stessa per tutti e due. Almeno uno dei due la apre sul proprio router verso il suo MiSTer.
+- Parola: uguale per tutti e due, almeno 8 caratteri.
+Con il pad: tasto 1 per modificare una voce, su e giu' cambiano il carattere, destra passa al successivo, tasto 4 cancella.
+
+PROVA DA SOLO
+Il gioco parte. Inserisci subito un gettone e comincia un incontro: dopo 45 secondi, per un minuto, il gioco torna indietro di 3 frame ogni mezzo secondo. Risultato in cps2net/risultato.txt
+
+DURANTE LA PARTITA
+Il gioco parte; dopo circa 45 secondi l'immagine si ferma e compaiono gli avvisi: IN ATTESA (al massimo 10 minuti), COLLEGATI, SINCRONIZZATI con 3, 2, 1. Metti il gettone solo dopo il conto alla rovescia. Se cade la linea o l'altro esce, compare un avviso. Ognuno usa i comandi del giocatore 1 del proprio MiSTer, gettone e Start compresi. Non aprire l'OSD durante la partita.
+Per finire torna al menu di uno dei due. Dopo una decina di secondi il risultato e' in cps2net/risultato_online.txt su tutti e due.
+
+Non mostrare a nessuno online.ini: contiene la parola e l'indirizzo del tuo amico.
+
+PER TOGLIERE TUTTO cancella: _Arcade/CPS2 rollback test - SSF2X.mra, _Arcade/cores/jtcps2net.rbf, Scripts/cps2net.sh, cartella cps2net
+
+Core basato su jtcores di Jotego, GPL-3. Non e' fatto ne' seguito da lui. Sorgenti: repository CPS2-Net_MiSTer.
