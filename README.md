@@ -20,7 +20,7 @@ CPS2-Net è un core CPS2 per MiSTer (DE10-Nano) con partita a due in rete e roll
 - **Immagine e audio continui**: durante un rollback il segnale video non si interrompe, quindi un CRT resta agganciato.
 
 ### Installazione
-Scarica [CPS2-Net_v1.0-beta.zip](download/CPS2-Net_v1.0-beta.zip) e segui la [guida in italiano](docs/GUIDA_IT.md). Le ROM non sono incluse e non vengono fornite.
+Scarica [CPS2-Net_v1.0-beta.zip](https://github.com/bonna79/CPS2-Net_MiSTer/raw/main/download/CPS2-Net_v1.0-beta.zip) e segui la [guida in italiano](https://github.com/bonna79/CPS2-Net_MiSTer/blob/main/docs/GUIDA_IT.md). Le ROM non sono incluse e non vengono fornite.
 
 ### Cosa è stato provato
 | Prova | Dove | Risultato |
@@ -45,12 +45,12 @@ Scarica [CPS2-Net_v1.0-beta.zip](download/CPS2-Net_v1.0-beta.zip) e segui la [gu
 Provare la partita via Internet, poi aggiungere altri giochi CPS2 uno alla volta. Ogni gioco sarà aggiunto solo dopo averlo provato.
 
 ### Codice aperto
-Tutto il codice di questo progetto è in questo repository, con licenza [GPL-3.0](LICENSE):
+Tutto il codice di questo progetto è in questo repository, con licenza [GPL-3.0](https://github.com/bonna79/CPS2-Net_MiSTer/blob/main/LICENSE):
 - `core/`: il circuito aggiunto a jtcores e gli strumenti per costruirlo;
 - `program/`: il programma della partita e il menu, in C;
 - `sd-card/`: i file da copiare sulla scheda SD, gli stessi dello zip.
 
-Per ricompilare: [docs/BUILD.md](docs/BUILD.md) (in inglese).
+Per ricompilare: [docs/BUILD.md](https://github.com/bonna79/CPS2-Net_MiSTer/blob/main/docs/BUILD.md) (in inglese).
 
 ### Ringraziamenti e note
 - Il core CPS2 è di Jose Tejada (Jotego): [jtcores](https://github.com/jotego/jtcores). Questa è una versione modificata, **non fatta né seguita da lui: non segnalargli i problemi di questa build**.
@@ -75,7 +75,7 @@ CPS2-Net is a CPS2 core for MiSTer (DE10-Nano) with two-player network play and 
 - **Continuous picture and sound**: the video signal does not stop during a rollback, so a CRT stays locked.
 
 ### Installation
-Download [CPS2-Net_v1.0-beta.zip](download/CPS2-Net_v1.0-beta.zip) and follow the [English guide](docs/GUIDE_EN.md). ROMs are not included and will not be provided.
+Download [CPS2-Net_v1.0-beta.zip](https://github.com/bonna79/CPS2-Net_MiSTer/raw/main/download/CPS2-Net_v1.0-beta.zip) and follow the [English guide](https://github.com/bonna79/CPS2-Net_MiSTer/blob/main/docs/GUIDE_EN.md). ROMs are not included and will not be provided.
 
 ### What has been tested
 | Test | Where | Result |
@@ -100,12 +100,12 @@ Download [CPS2-Net_v1.0-beta.zip](download/CPS2-Net_v1.0-beta.zip) and follow th
 Test play over the Internet, then add other CPS2 games one at a time. Each game will be added only after it has been tested.
 
 ### Open source
-All the code of this project is in this repository, under the [GPL-3.0](LICENSE) licence:
+All the code of this project is in this repository, under the [GPL-3.0](https://github.com/bonna79/CPS2-Net_MiSTer/blob/main/LICENSE) licence:
 - `core/`: the circuit added to jtcores and the tools to build it;
 - `program/`: the match program and the menu, in C;
 - `sd-card/`: the files to copy to the SD card, the same as in the zip.
 
-To build it: [docs/BUILD.md](docs/BUILD.md).
+To build it: [docs/BUILD.md](https://github.com/bonna79/CPS2-Net_MiSTer/blob/main/docs/BUILD.md).
 
 ### Credits and notes
 - The CPS2 core is by Jose Tejada (Jotego): [jtcores](https://github.com/jotego/jtcores). This is a modified version, **not made nor supported by him: do not report problems of this build to him**.
