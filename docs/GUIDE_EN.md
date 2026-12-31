@@ -16,7 +16,7 @@ This applies to both players:
 - your own ROMs of Super Street Fighter II X (`ssf2xj`) in MAME format, plus `qsound.zip`. **They are not included.**
 
 ## 2. Install the package
-1. Download `CPS2-Net_v1.0-beta.zip` from the Releases page and extract it.
+1. Download [CPS2-Net_v1.0-beta.zip](../download/CPS2-Net_v1.0-beta.zip) (on the page that opens, use the download button at the top right) and extract it.
 2. Copy the folders `Scripts`, `_Arcade` and `cps2net` to the root of the SD card, which is `/media/fat` over the network. Merge the folders, do not replace them.
 3. Put the ROMs in `/media/fat/games/mame`:
    - `qsound.zip`;

@@ -20,7 +20,7 @@ CPS2-Net è un core CPS2 per MiSTer (DE10-Nano) con partita a due in rete e roll
 - **Immagine e audio continui**: durante un rollback il segnale video non si interrompe, quindi un CRT resta agganciato.
 
 ### Installazione
-Scarica lo zip dalla pagina **Releases** e segui la [guida in italiano](docs/GUIDA_IT.md). Le ROM non sono incluse e non vengono fornite.
+Scarica [CPS2-Net_v1.0-beta.zip](download/CPS2-Net_v1.0-beta.zip) e segui la [guida in italiano](docs/GUIDA_IT.md). Le ROM non sono incluse e non vengono fornite.
 
 ### Cosa è stato provato
 | Prova | Dove | Risultato |
@@ -48,7 +48,7 @@ Provare la partita via Internet, poi aggiungere altri giochi CPS2 uno alla volta
 Tutto il codice di questo progetto è in questo repository, con licenza [GPL-3.0](LICENSE):
 - `core/`: il circuito aggiunto a jtcores e gli strumenti per costruirlo;
 - `program/`: il programma della partita e il menu, in C;
-- `sd-card/`: i file da copiare sulla scheda SD.
+- `sd-card/`: i file da copiare sulla scheda SD, gli stessi dello zip.
 
 Per ricompilare: [docs/BUILD.md](docs/BUILD.md) (in inglese).
 
@@ -75,7 +75,7 @@ CPS2-Net is a CPS2 core for MiSTer (DE10-Nano) with two-player network play and 
 - **Continuous picture and sound**: the video signal does not stop during a rollback, so a CRT stays locked.
 
 ### Installation
-Download the zip from the **Releases** page and follow the [English guide](docs/GUIDE_EN.md). ROMs are not included and will not be provided.
+Download [CPS2-Net_v1.0-beta.zip](download/CPS2-Net_v1.0-beta.zip) and follow the [English guide](docs/GUIDE_EN.md). ROMs are not included and will not be provided.
 
 ### What has been tested
 | Test | Where | Result |
@@ -103,7 +103,7 @@ Test play over the Internet, then add other CPS2 games one at a time. Each game 
 All the code of this project is in this repository, under the [GPL-3.0](LICENSE) licence:
 - `core/`: the circuit added to jtcores and the tools to build it;
 - `program/`: the match program and the menu, in C;
-- `sd-card/`: the files to copy to the SD card.
+- `sd-card/`: the files to copy to the SD card, the same as in the zip.
 
 To build it: [docs/BUILD.md](docs/BUILD.md).
 

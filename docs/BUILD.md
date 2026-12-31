@@ -29,7 +29,7 @@ cd program
 make build/t_net build/t_crypto && build/t_net && build/t_crypto
 make -j4 all build/san && python3 tests/t_match.py
 ```
-`tm_*.py` test the menu. They need root, because they create network namespaces, plus the Python packages `pyte` and `wcwidth` and the programs built with `make all build/menusan build/cps2menu build/cps2test`. `nat.py` simulates two home routers and needs `iptables`. `say.py` checks the on-screen notices and needs `numpy` and `Pillow`.
+`tm_*.py` test the menu. They need root, because they create network namespaces, plus the Python packages `pyte` and `wcwidth` and the programs built with `make all build/menusan build/cps2menu build/cps2test`. `tm_e2e.py` plays a whole match started from the menu with the ARM programs, so it also needs `make arm` and `qemu-arm-static`. `nat.py` simulates two home routers and needs `iptables`. `say.py` checks the on-screen notices and needs `numpy` and `Pillow`.
 
 ## Core
 Base: [jtcores](https://github.com/jotego/jtcores) commit `8eb37139863520b478a80d3e1f486da5433585c6`, with its submodules. Compiler: Quartus 20.1.1 Lite, the one in the Docker image `jotego/jtcore20`.

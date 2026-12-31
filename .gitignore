@@ -5,3 +5,4 @@ __pycache__/
 online_stats.json
 risultato*.txt
 mac.txt
+!download/*.zip
