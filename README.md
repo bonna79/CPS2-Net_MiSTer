@@ -1,3 +1,5 @@
+<p align="center"><img src="https://github.com/bonna79/CPS2-Net_MiSTer/raw/main/docs/logo.png" alt="CPS2 Open Net" width="720"></p>
+
 # CPS2 Open Net for MiSTer (1.5 beta)
 
 [Italiano](#italiano) · [English](#english)
