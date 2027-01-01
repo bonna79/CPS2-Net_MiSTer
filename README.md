@@ -62,8 +62,8 @@ Tutto il codice di questo progetto è in questo repository, con licenza [GPL-3.0
 Per ricompilare: [docs/BUILD.md](https://github.com/bonna79/CPS2-Net_MiSTer/blob/main/docs/BUILD.md) (in inglese).
 
 ### Ringraziamenti e note
-- Il core CPS2 è di Jose Tejada (Jotego): [jtcores](https://github.com/jotego/jtcores). Questa è una versione modificata, **non fatta né seguita da lui: non segnalargli i problemi di questa build**.
-- L'idea di giocare CPS2 in rete si ispira a CPS2 NET di Coin-Op Collection. Questo è un progetto separato, scritto da capo e non collegato a loro.
+- Il core CPS2 è di Jose Tejada (Jotego): [jtcores](https://github.com/jotego/jtcores). Questa è una versione modificata, non fatta né seguita da lui.
+- **Se trovi errori o il gioco in rete non funziona, segnalalo**: apri una [Issue](https://github.com/bonna79/CPS2-Net_MiSTer/issues) e allega `cps2net/risultato_online.txt` di tutti e due i MiSTer.
 - Non è un progetto ufficiale di MiSTer né di Capcom. I nomi dei giochi e i marchi appartengono ai rispettivi proprietari.
 
 ---
@@ -126,6 +126,6 @@ All the code of this project is in this repository, under the [GPL-3.0](https://
 To build it: [docs/BUILD.md](https://github.com/bonna79/CPS2-Net_MiSTer/blob/main/docs/BUILD.md).
 
 ### Credits and notes
-- The CPS2 core is by Jose Tejada (Jotego): [jtcores](https://github.com/jotego/jtcores). This is a modified version, **not made nor supported by him: do not report problems of this build to him**.
-- The idea of playing CPS2 over a network is inspired by CPS2 NET by Coin-Op Collection. This is a separate project, written from scratch and not connected to them.
+- The CPS2 core is by Jose Tejada (Jotego): [jtcores](https://github.com/jotego/jtcores). This is a modified version, not made nor supported by him.
+- **If you find errors or network play does not work, please report it**: open an [Issue](https://github.com/bonna79/CPS2-Net_MiSTer/issues) and attach `cps2net/risultato_online.txt` from both MiSTers.
 - This is not an official MiSTer or Capcom project. Game names and trademarks belong to their owners.
