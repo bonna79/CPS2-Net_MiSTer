@@ -1,4 +1,4 @@
-# CPS2-Net 1.5 beta room server guide
+# CPS2 Open Net 1.5 beta room server guide
 
 [Versione italiana](https://github.com/bonna79/CPS2-Net_MiSTer/blob/main/docs/GUIDA_SERVER_IT.md) · [Guide for players](https://github.com/bonna79/CPS2-Net_MiSTer/blob/main/docs/GUIDE_EN.md)
 

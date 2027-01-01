@@ -1,4 +1,4 @@
-# Building CPS2-Net
+# Building CPS2 Open Net
 
 Everything here was built on Ubuntu Linux. ROMs are not needed to build.
 

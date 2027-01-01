@@ -1,4 +1,4 @@
-# CPS2-Net 1.5 beta guide
+# CPS2 Open Net 1.5 beta guide
 
 [Versione italiana](https://github.com/bonna79/CPS2-Net_MiSTer/blob/main/docs/GUIDA_IT.md)
 
@@ -12,7 +12,7 @@
 This applies to both players:
 - a MiSTer with a DE10-Nano and an SDRAM module. The game takes about 24 MB; we have not tested every kind of module;
 - a network cable between the MiSTer and the router;
-- the same CPS2-Net package: core and program must be identical;
+- the same CPS2 Open Net package: core and program must be identical;
 - your own ROMs of Super Street Fighter II X (`ssf2xj`) in MAME format, plus `qsound.zip`. **They are not included.**
 
 ## 2. Install the package

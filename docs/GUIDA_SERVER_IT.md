@@ -1,4 +1,4 @@
-# Guida al server delle stanze di CPS2-Net 1.5 beta
+# Guida al server delle stanze di CPS2 Open Net 1.5 beta
 
 [English version](https://github.com/bonna79/CPS2-Net_MiSTer/blob/main/docs/SERVER_GUIDE_EN.md) · [Guida per chi gioca](https://github.com/bonna79/CPS2-Net_MiSTer/blob/main/docs/GUIDA_IT.md)
 

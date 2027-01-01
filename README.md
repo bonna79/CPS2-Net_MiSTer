@@ -1,4 +1,4 @@
-# CPS2-Net for MiSTer (1.5 beta)
+# CPS2 Open Net for MiSTer (1.5 beta)
 
 [Italiano](#italiano) · [English](#english)
 
@@ -6,7 +6,11 @@
 
 ## Italiano
 
-CPS2-Net è un core CPS2 per MiSTer (DE10-Nano) con partita a due in rete e rollback. Due MiSTer giocano la stessa partita: ognuno fa girare il gioco per intero e in rete viaggiano solo i comandi.
+CPS2 Open Net è un core CPS2 per MiSTer (DE10-Nano) con partita a due in rete e rollback. Due MiSTer giocano la stessa partita: ognuno fa girare il gioco per intero e in rete viaggiano solo i comandi.
+
+**Perché "Open":** il progetto è aperto e trasparente per tutti. Il codice è tutto qui, con licenza GPL-3.0, e non c'è nessun DRM: niente attivazioni, chiavi di licenza o blocchi.
+
+> **Nuovo nome.** Prima il progetto si chiamava CPS2-Net. I pacchetti 1.0 e 1.5 hanno ancora il nome vecchio nei file e nel menu: i file cambieranno nome dalla versione 1.6.
 
 > **È una beta.** Funziona con **un solo gioco**: Super Street Fighter II X (Giappone, 940311, set `ssf2xj`). La partita in LAN e le stanze online sono state provate su due MiSTer veri **nella stessa casa**. La partita fra due case, via Internet, è stata provata solo in simulazione.
 
@@ -70,7 +74,11 @@ Per ricompilare: [docs/BUILD.md](https://github.com/bonna79/CPS2-Net_MiSTer/blob
 
 ## English
 
-CPS2-Net is a CPS2 core for MiSTer (DE10-Nano) with two-player network play and rollback. Two MiSTers play the same match: each one runs the whole game, and only the inputs travel over the network.
+CPS2 Open Net is a CPS2 core for MiSTer (DE10-Nano) with two-player network play and rollback. Two MiSTers play the same match: each one runs the whole game, and only the inputs travel over the network.
+
+**Why "Open":** the project is open and transparent for everyone. All the code is here, under the GPL-3.0 licence, and there is no DRM: no activation, licence keys or locks.
+
+> **New name.** The project used to be called CPS2-Net. The 1.0 and 1.5 packages still have the old name in their files and menu: the files will be renamed from version 1.6.
 
 > **This is a beta.** It works with **one game only**: Super Street Fighter II X (Japan, 940311, set `ssf2xj`). LAN play and online rooms have been tested on two real MiSTers **in the same home**. A match between two homes, over the Internet, has only been tested in simulation.
 
