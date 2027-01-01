@@ -1,5 +1,5 @@
-CPS2-Net 1.0 beta per MiSTer
-E' una beta: la partita in LAN e' provata su due MiSTer veri, quella via Internet solo in simulazione. Funziona con un solo gioco: Super Street Fighter II X (ssf2xj).
+CPS2-Net 1.5 beta per MiSTer
+E' una beta: la partita in LAN e le stanze online sono provate su due MiSTer veri nella stessa casa, la partita fra due case solo in simulazione. Funziona con un solo gioco: Super Street Fighter II X (ssf2xj).
 Guida completa: docs/GUIDA_IT.md nel repository CPS2-Net_MiSTer
 
 COSA SERVE A TUTTI E DUE
@@ -19,7 +19,12 @@ Ogni MiSTer riceve un indirizzo in piu' (198.18.x.x), usato solo per la partita:
 Di base tutti i MiSTer usano lo stesso indirizzo MAC (02:03:04:05:06:07) e due uguali sulla stessa rete si disturbano: se succede, il menu ne cambia uno fino al riavvio. Per sistemarlo per sempre, su uno solo dei due: in /media/fat/linux/u-boot.txt cambia le ultime due cifre della riga ethaddr=, oppure, se la riga non c'e', aggiungi ethaddr=02:03:04:05:06:08. Poi riavvia.
 La chiave della partita passa in chiaro sulla rete di casa: va bene in casa, non su una rete con estranei.
 
-GIOCA ONLINE
+STANZA ONLINE (novita' della 1.5)
+Serve un server delle stanze: lo tiene uno del gruppo (docs/GUIDA_SERVER_IT.md nel repository). Scrivi il suo indirizzo alla voce Server, per esempio 203.0.113.20:7100. Resta salvato in cps2net/server.ini.
+Uno sceglie "Crea una stanza" e dice il codice di 8 caratteri all'altro, che sceglie "Entra con un codice". Chi crea la stanza e' il giocatore 1. Il codice vale per una sola partita.
+I giocatori non aprono porte sul router e non ricevono l'IP l'uno dell'altro. Chi gestisce il server puo' vederli tutti e due.
+
+ONLINE CON IP (diretto, senza server)
 Compila i dati a video, poi "Salva e gioca". Restano salvati in cps2net/online.ini.
 - Giocatore: uno dei due mette 1, l'altro 2.
 - IP amico: l'indirizzo IP pubblico dell'altro.
@@ -34,7 +39,7 @@ DURANTE LA PARTITA
 Il gioco parte; dopo circa 45 secondi l'immagine si ferma e compaiono gli avvisi: IN ATTESA (al massimo 10 minuti), COLLEGATI, SINCRONIZZATI con 3, 2, 1. Metti il gettone solo dopo il conto alla rovescia. Se cade la linea o l'altro esce, compare un avviso. Ognuno usa i comandi del giocatore 1 del proprio MiSTer, gettone e Start compresi. Non aprire l'OSD durante la partita.
 Per finire torna al menu di uno dei due. Dopo una decina di secondi il risultato e' in cps2net/risultato_online.txt su tutti e due.
 
-Non mostrare a nessuno online.ini: contiene la parola e l'indirizzo del tuo amico.
+Non mostrare a nessuno online.ini e server.ini: contengono la parola, l'indirizzo del tuo amico e quello del server.
 
 PER TOGLIERE TUTTO cancella: _Arcade/CPS2 rollback test - SSF2X.mra, _Arcade/cores/jtcps2net.rbf, Scripts/cps2net.sh, cartella cps2net
 

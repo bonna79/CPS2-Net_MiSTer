@@ -1,8 +1,8 @@
-# CPS2-Net 1.0 beta guide
+# CPS2-Net 1.5 beta guide
 
 [Versione italiana](https://github.com/bonna79/CPS2-Net_MiSTer/blob/main/docs/GUIDA_IT.md)
 
-> **This is a beta.** LAN play works on two real MiSTers. Internet play has only been tested in simulation: it may have problems.
+> **This is a beta.** LAN play and online rooms work on two real MiSTers in the same home. A match between two homes, over the Internet, has only been tested in simulation: it may have problems.
 >
 > **Use a network cable, through a router.** Wi-Fi is not supported. A cable straight from one MiSTer to the other, with no router, has not been tested on real MiSTers yet.
 >
@@ -16,13 +16,13 @@ This applies to both players:
 - your own ROMs of Super Street Fighter II X (`ssf2xj`) in MAME format, plus `qsound.zip`. **They are not included.**
 
 ## 2. Install the package
-1. Download [CPS2-Net_v1.0-beta.zip](https://github.com/bonna79/CPS2-Net_MiSTer/raw/main/download/CPS2-Net_v1.0-beta.zip) and extract it.
+1. Download [CPS2-Net_v1.5-beta.zip](https://github.com/bonna79/CPS2-Net_MiSTer/raw/main/download/CPS2-Net_v1.5-beta.zip) and extract it.
 2. Copy the folders `Scripts`, `_Arcade` and `cps2net` to the root of the SD card, which is `/media/fat` over the network. Merge the folders, do not replace them.
 3. Put the ROMs in `/media/fat/games/mame`:
    - `qsound.zip`;
    - a merged `ssf2t.zip`, with the folder `ssf2xj` inside. As an alternative, `ssf2xj.zip` together with `ssf2t.zip`.
 
-The normal CPS2 core is not touched. If you update from an earlier version and want to keep your online settings, do not overwrite `cps2net/online.ini`.
+The normal CPS2 core is not touched. If you update from 1.0, copy everything over it. To keep your Online con IP settings, do not overwrite `cps2net/online.ini`. The ROMs stay where they are.
 
 Installed files:
 
@@ -54,23 +54,39 @@ From the main MiSTer menu: **Scripts**, then **cps2net**.
 
 | Menu entry | Meaning |
 |---|---|
-| Gioca in LAN | LAN play |
-| Gioca online | Online play |
-| Prova da solo | Test alone |
+| Gioca in LAN | LAN play: two MiSTers in the same home |
+| Stanza online | Online room: two homes, with a code and a server; IP hidden |
+| Online con IP | Online by IP: two homes, direct connection, no server |
+| Prova da solo | Test alone: rollback test on one MiSTer |
 | Esci | Exit |
 
 ## 5. LAN match
 1. Connect both MiSTers to the same router with a cable.
 2. On both, open `cps2net` and choose **Gioca in LAN**.
 3. They find each other, check the line and decide who is player 1 and who is player 2. Then the game starts.
-4. Continue from section 7.
+4. Continue from section 8.
 
 You do not need to open any port on the router. On a LAN the program uses UDP ports 7000 and 7001 and gives each MiSTer an extra address (198.18.x.x), which goes away at the next restart.
 
-## 6. Match over the Internet (WAN)
+## 6. Online room (with a code)
+This is the simplest way to play between two homes. All the data goes through a server: the players do not receive each other's IP address and **neither of them opens ports on their own router**. On real MiSTers it has been tested within one home; between two homes only in simulation.
+
+You need a room server. **There is no public one:** somebody in the group runs it, for example on a Synology NAS, following the [server guide](https://github.com/bonna79/CPS2-Net_MiSTer/blob/main/docs/SERVER_GUIDE_EN.md). Whoever runs it gives you the address.
+
+1. On both MiSTers open `cps2net` and choose **Stanza online** (online room).
+2. In the field **Server** enter the address of the server, for example `203.0.113.20:7100`. You only do this once. A player in the same home as the server uses its home IP instead, followed by `:7100`.
+3. One player chooses **Crea una stanza** (create a room) and tells the other the code on the screen. Whoever creates the room is player 1.
+4. The other chooses **Entra con un codice** (enter with a code) and types the 8 characters. The dash is not needed, and capital or small letters make no difference.
+5. Continue from section 8.
+
+A code is good for one match only: to play again, create another room. The menu shows the ping: the one between the two of you is the sum of the two legs to the server.
+
+## 7. Online by IP (direct, WAN)
+This needs no server, but one of the two has to open a port and each player sees the other's IP.
+
 ### Set up the router
 **Only one of the two players has to open the port.** If you both can, even better. On the router of the player who opens it:
-1. Read the MiSTer's address at home: it is the line "Tuo IP in casa" in **Gioca online**.
+1. Read the MiSTer's address at home: it is the line "Tuo IP in casa" in **Online con IP**.
 2. Reserve that address for the MiSTer, so that it does not change. The setting is usually called "DHCP reservation", "static IP" or "IP-MAC binding".
 3. Open the port. The setting is usually called "port forwarding", "port mapping", "virtual server" or "NAT". Enter:
    - protocol: **UDP** (not TCP);
@@ -84,7 +100,7 @@ You do not need to open any port on the router. On a LAN the program uses UDP po
 Do not put the MiSTer in the DMZ and do not open other ports: one is enough.
 
 ### Fill in the settings
-On both MiSTers open `cps2net` and choose **Gioca online**:
+On both MiSTers open `cps2net` and choose **Online con IP**:
 
 | Field | Meaning | What to enter |
 |---|---|---|
@@ -100,7 +116,7 @@ A home's public address can change: if one day you can no longer connect, check 
 ### What line you need
 In simulation the game keeps between 98.5% and 98.9% of its speed with a ping of 20 to 100 ms. At 160 ms it drops to 85%. A match uses less than 0.1 Mbit per second. A stable line matters more than a fast one.
 
-## 7. What happens after launch
+## 8. What happens after launch
 1. The game starts and runs by itself for about 45 seconds. **Do not insert a coin yet.**
 2. The picture stops and these notices appear:
 
@@ -114,7 +130,7 @@ In simulation the game keeps between 98.5% and 98.9% of its speed with a ping of
 
 Each player uses the **player 1 controls of their own MiSTer**, coin and Start included. Do not open the OSD during the match.
 
-## 8. End the match
+## 9. End the match
 One of the two goes back to the MiSTer menu. A notice appears on the other:
 
 | Notice | Meaning |
@@ -126,27 +142,33 @@ One of the two goes back to the MiSTer menu. A notice appears on the other:
 | FILE DIVERSI | different files: core, ROM or DIP switches do not match |
 | PARTITA NON AVVIATA, RIPROVA | the match did not start: both of you try again |
 
-## 9. Test alone
+## 10. Test alone
 The entry **Prova da solo** checks rollback on a single MiSTer. Launch it, insert a coin at once and start a fight. After 45 seconds, for one minute, the game goes back 3 frames every half second. The result is in `cps2net/risultato.txt`.
 
-## 10. If something goes wrong
+## 11. If something goes wrong
 | Problem | What to check |
 |---|---|
 | "Il cavo di rete non e' collegato" (cable not connected) | cable and router port |
 | They do not find each other on the LAN | same router, Gioca in LAN open on both, same version |
 | "Trovato, ma ha file diversi" (found, but its files differ) | copy the same package to both |
 | "Si vedono, ma la rete perde i dati" (they see each other, but the network loses data) | equal MACs (section 3), cable, router port. The menu also suggests a direct cable: you can try, but it has not been tested on real MiSTers yet |
-| Online stays on IN ATTESA | UDP port 7000, the other's public IP, same secret word, one player 1 and one player 2, CGNAT |
+| Online con IP stays on IN ATTESA | UDP port 7000, the other's public IP, same secret word, one player 1 and one player 2, CGNAT |
+| "Il server non risponde" (the server does not answer) | address of the server and port 7100; the server is running; firewall and router of whoever runs it |
+| "Cerco la stanza" (looking for the room) never ends | right code, same server on both, room still open on the other MiSTer |
+| "File diversi: serve lo stesso zip" (different files: the same zip is needed) | copy the same package to both |
+| "Server pieno, riprova fra poco" (server full, try again soon) | too many open rooms |
 | Black screen after launch | ROMs missing or from another set |
 | No sound at first | this is normal: this game's demo is silent |
 
-**To report a problem** open an Issue and attach `cps2net/risultato_online.txt` from both MiSTers, after the match has ended. The file contains the MAC address but not the secret word nor the IPs. **Never publish `online.ini`**: it contains the secret word and your friend's IP.
+**To report a problem** open an Issue and attach `cps2net/risultato_online.txt` from both MiSTers, after the match has ended. The file contains the MAC address but not the secret word nor the IPs. **Never publish `online.ini` and `server.ini`**: they contain the secret word, your friend's IP and the address of the server.
 
-## 11. Security
-- The program only accepts packets signed with your secret word. Use a long one and do not reuse a real password.
-- Packets are not encrypted and the other player sees your IP: only play with people you trust.
+## 12. Security
+- The program only accepts signed packets. The signature comes from the code of the room or, in Online con IP, from your secret word: use a long one and do not reuse a real password.
+- Packets are not encrypted.
+- With rooms the other player does not receive your IP, but whoever runs the server can see it. The code and the key of the match never reach the server.
+- With Online con IP the other player sees your IP: only play with people you trust.
 - On a LAN the key is agreed in the clear: fine at home, not on a network with strangers.
-- When you no longer play online, you can close the port on the router.
+- If you opened a port on the router and no longer play online, you can close it.
 
-## 12. Uninstall
+## 13. Uninstall
 Delete `Scripts/cps2net.sh`, `_Arcade/CPS2 rollback test - SSF2X.mra`, `_Arcade/cores/jtcps2net.rbf` and the folder `cps2net`.

@@ -11,6 +11,7 @@ Everything here was built on Ubuntu Linux. ROMs are not needed to build.
 | `core/quartus` | `apply.py`, which puts everything into a jtcores tree, and timing scripts |
 | `core/sim` | Verilator bench. It needs your own ROM and a game state, which are not included |
 | `program` | match program, menu and tests |
+| `server` | room server and container files |
 | `sd-card` | files of the release |
 
 ## Program (ARM)
@@ -30,6 +31,15 @@ make build/t_net build/t_crypto && build/t_net && build/t_crypto
 make -j4 all build/san && python3 tests/t_match.py
 ```
 `tm_*.py` test the menu. They need root, because they create network namespaces, plus the Python packages `pyte` and `wcwidth` and the programs built with `make all build/menusan build/cps2menu build/cps2test`. `tm_e2e.py` plays a whole match started from the menu with the ARM programs, so it also needs `make arm` and `qemu-arm-static`. `nat.py` simulates two home routers and needs `iptables`. `say.py` checks the on-screen notices and needs `numpy` and `Pillow`.
+
+## Room server
+Needs Go 1.22 or newer, nothing else.
+```
+cd server
+go test ./...
+for a in amd64 arm64 arm; do CGO_ENABLED=0 GOOS=linux GOARCH=$a GOARM=7 go build -buildvcs=false -trimpath -ldflags "-s -w" -o bin/cps2net-server-$a .; done
+```
+`program/tests/rooms.py` plays a whole match through the server, behind two simulated home routers, and checks that the address of the other player is in no packet. It needs root, `iptables`, `pyte`, `make all build/cps2menu` and the amd64 server copied to `program/build/cps2net-server`. `tm_rooms.py` tests the room pages of the menu.
 
 ## Core
 Base: [jtcores](https://github.com/jotego/jtcores) commit `8eb37139863520b478a80d3e1f486da5433585c6`, with its submodules. Compiler: Quartus 20.1.1 Lite, the one in the Docker image `jotego/jtcore20`.

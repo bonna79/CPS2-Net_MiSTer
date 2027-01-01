@@ -5,11 +5,11 @@ M="$F/_Arcade/CPS2 rollback test - SSF2X.mra"; CMD=${CPS2NET_CMD:-/dev/MiSTer_cm
 val() { grep -i "^[[:space:]]*$1[[:space:]]*=" "$I" | tail -n 1 | cut -d= -f2- | tr -d '\r' | sed 's/^[[:space:]]*//; s/[[:space:]]*$//'; }
 no() { echo; echo "NON PARTITO: $1"; exit 1; }
 for f in "$M" "$F/_Arcade/cores/jtcps2net.rbf" "$D/cps2test" "$D/cps2net" "$I"; do [ -f "$f" ] || no "manca il file $f"; done
-G=$(val GIOCATORE); A=$(val IP_AMICO); P=$(val PORTA); PA=$(val PORTA_AMICO); K=$(val PAROLA); PA=${PA:-$P}
-[ "$G" = 1 ] || [ "$G" = 2 ] || no "nel menu, Gioca online: GIOCATORE deve essere 1 o 2"
-[[ $A =~ ^[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}$ ]] || no "nel menu, Gioca online: IP amico deve essere un indirizzo come 93.45.10.20"
-for p in "$P" "$PA"; do [[ $p =~ ^[0-9]{4,5}$ ]] && [ "$p" -ge 1024 ] && [ "$p" -le 65535 ] || no "nel menu, Gioca online: Porta UDP deve essere un numero fra 1024 e 65535"; done
-[ ${#K} -ge 8 ] || no "nel menu, Gioca online: Parola deve avere almeno 8 caratteri, uguale per tutti e due"
+G=$(val GIOCATORE); A=$(val IP_AMICO); P=$(val PORTA); PA=$(val PORTA_AMICO); K=$(val PAROLA); PA=${PA:-$P}; RI=$(val RELAY); RP=$(val PORTA_RELAY); RT=$(val GETTONE)
+[ "$G" = 1 ] || [ "$G" = 2 ] || no "nel menu, Online con IP: GIOCATORE deve essere 1 o 2"
+[ -n "$RI" ] || [[ $A =~ ^[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}$ ]] || no "nel menu, Online con IP: IP amico deve essere un indirizzo come 93.45.10.20"
+for p in "$P" "$PA"; do [[ $p =~ ^[0-9]{4,5}$ ]] && [ "$p" -ge 1024 ] && [ "$p" -le 65535 ] || no "nel menu, Online con IP: Porta UDP deve essere un numero fra 1024 e 65535"; done
+[ ${#K} -ge 8 ] || no "nel menu, Online con IP: Parola deve avere almeno 8 caratteri, uguale per tutti e due"
 KEY=$(printf %s "$K" | sha256sum | cut -c1-64); [ ${#KEY} = 64 ] || no "sha256sum non funziona"
 if [ "$1" != avviato ]; then
     echo "Giocatore $G. Ora parte il gioco, poi il MiSTer cerca il tuo amico per 10 minuti."
@@ -25,8 +25,10 @@ conta() {                                                                     # 
 }
 for p in $(pidof cps2net); do kill "$p"; done; sleep 1                       # una partita precedente ancora aperta
 umask 077
+PEER="{\"ip\":\"$A\",\"port\":$PA}"; REL=null
+if [ -n "$RI" ]; then PEER=null; REL="{\"ip\":\"$RI\",\"port\":$RP,\"token\":\"$RT\"}"; fi      # stanza: tutto passa dal server, che nasconde gli indirizzi
 cat > "$J" <<X
-{"version":1,"match_id":"diretta","game":"ssf2xj","rom_sha256":"$(printf ssf2xj | sha256sum | cut -c1-64)","player":$G,"local_port":$P,"peer":{"ip":"$A","port":$PA},"relay":null,"key":"$KEY","delay":0}
+{"version":1,"match_id":"diretta","game":"ssf2xj","rom_sha256":"$(printf ssf2xj | sha256sum | cut -c1-64)","player":$G,"local_port":$P,"peer":$PEER,"relay":$REL,"key":"$KEY","delay":0}
 X
 {
     date; echo "giocatore $G"

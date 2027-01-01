@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 /* Menu of the match program for the MiSTer's Scripts terminal: keyboard or pad (the MiSTer turns the pad into arrows, Enter = button 1, Esc = button 2, Tab = button 4).
    LAN: finds the other MiSTer by itself, on a router or on one cable between the two. Online: edits online.ini on the screen.
-   usage: cps2menu <cps2net folder> <core file> <file for the LAN settings>     exit: 10 play LAN, 11 play online, 12 test alone, 0 leave */
+   Room: one creates it, the other enters its code; everything goes through the server of the rooms, which hides the addresses of the players (server/hub.go).
+   usage: cps2menu <cps2net folder> <core file> <file for the LAN settings>     exit: 10 play LAN or room, 11 play online, 12 test alone, 0 leave */
 #define _GNU_SOURCE
 #include "crypto.h"
 #include <arpa/inet.h>
@@ -81,9 +82,9 @@ static void conf_read(conf *c) {
     }
     fclose(f);
 }
-static int conf_write(const conf *c, const char *path) {
+static int conf_write(const conf *c, const char *path, const char *extra) {
     char t[320]; snprintf(t, sizeof t, "%s.tmp", path); mode_t m = umask(077); FILE *f = fopen(t, "w"); umask(m); if (!f) return -1;
-    fprintf(f, "; scritto dal menu CPS2 NET. GIOCATORE: uno dei due mette 1 e l altro 2. PAROLA: uguale per tutti e due\r\nGIOCATORE=%s\r\nIP_AMICO=%s\r\nPORTA=%s\r\nPAROLA=%s\r\n", c->player, c->ip, c->port, c->word);
+    fprintf(f, "; scritto dal menu CPS2 NET. GIOCATORE: uno dei due mette 1 e l altro 2. PAROLA: uguale per tutti e due\r\nGIOCATORE=%s\r\nIP_AMICO=%s\r\nPORTA=%s\r\nPAROLA=%s\r\n%s", c->player, c->ip, c->port, c->word, extra);
     int bad = fflush(f) || fsync(fileno(f)); bad |= fclose(f); return bad || rename(t, path) ? -1 : 0;
 }
 static const char *conf_bad(const conf *c) {
@@ -208,7 +209,7 @@ static int lan(void) {
     uint8_t h[32]; sha256_t x; sha256_init(&x); sha256_add(&x, (const uint8_t *)"cps2 lan", 8); sha256_add(&x, a->id, 8); sha256_add(&x, a->nonce, 16); sha256_add(&x, b->id, 8); sha256_add(&x, b->nonce, 16); sha256_end(&x, h);
     for (int i = 0; i < 32; i++) sprintf(c.word + 2 * i, "%02x", h[i]);
     strcpy(c.player, first ? "1" : "2"); strcpy(c.port, "7000"); snprintf(c.ip, sizeof c.ip, "198.18.%d.%d", p->h.id[0], p->h.id[1] % 254 + 1);
-    if (conf_write(&c, lan_file)) { snprintf(err, sizeof err, "Non riesco a scrivere le impostazioni"); return 0; }
+    if (conf_write(&c, lan_file, "")) { snprintf(err, sizeof err, "Non riesco a scrivere le impostazioni"); return 0; }
     at(6, OKC, "Trovato! Sei il giocatore %s", c.player); at(8, TXT, "Il gioco parte su tutti e due."); fflush(stdout); return 10;
 }
 
@@ -231,7 +232,8 @@ static void edit(int row, const char *label, char *v, int max, const char *set) 
         }
         else if (k == K_BACK) { if (c > 0 && (c < n || n < max || c == n)) { memmove(s + c - 1, s + c, n - c + 1); c--; } }
         else if (k == K_DEL) { if (c < n) memmove(s + c, s + c + 1, n - c); else if (c) s[--c] = 0; }
-        else if (k < 256 && n < max && (max > 20 || strchr(set, k))) { memmove(s + c + 1, s + c, n - c + 1); s[c] = k; if (c < max - 1) c++; }
+        else if (k < 256 && !strchr(set, k) && strchr(set, toupper(k))) { k = toupper(k); goto put; }
+        else if (k < 256 && n < max && (max > 20 || strchr(set, k))) put: { if (n >= max) continue; memmove(s + c + 1, s + c, n - c + 1); s[c] = k; if (c < max - 1) c++; }
     }
 }
 static int online(void) {
@@ -257,7 +259,99 @@ static int online(void) {
             for (char *w = c.word; *w == ' ';) memmove(w, w + 1, strlen(w));
             for (int i = strlen(c.word); i && c.word[i - 1] == ' ';) c.word[--i] = 0;
             const char *b = sel == 4 ? conf_bad(&c) : 0;
-            if (b) snprintf(msg, sizeof msg, "%s", b); else if (conf_write(&c, path)) snprintf(msg, sizeof msg, "Non riesco a salvare online.ini"); else return sel == 4 ? 11 : 0;
+            if (b) snprintf(msg, sizeof msg, "%s", b); else if (conf_write(&c, path, "")) snprintf(msg, sizeof msg, "Non riesco a salvare online.ini"); else return sel == 4 ? 11 : 0;
+        }
+    }
+}
+/* ---- rooms ---- the code never leaves the two MiSTers: the server sees only a number derived from it, slow to guess, and cannot make the key of the match */
+#define CODE_SET "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"          /* 32 signs, without the ones that look alike: 8 of them are 40 bits */
+enum { OP_CREATE = 1, OP_JOIN, OP_LEAVE }; enum { ST_COOKIE, ST_WAITING, ST_PAIRED, ST_NOROOM, ST_FULL, ST_FILES, ST_BUSY, ST_TAKEN, ST_VERSION };
+typedef struct { char magic[8]; uint8_t version, op, rtt[2], clock[4], room[16], files[8], client[8], cookie[16], zero[32]; } room_ask;
+typedef struct { char magic[8]; uint8_t version, state, rtt[2], clock[4], cookie[16], token[16], player, flags, zero[14]; } room_answer;
+_Static_assert(sizeof(room_ask) == 96 && sizeof(room_answer) == 64, "packets of the rooms");
+static void code_keys(const char *code, uint8_t room[16], uint8_t key[32]) {
+    uint8_t k[32], h[32]; sha256_t s; sha256_init(&s); sha256_add(&s, "cps2net room 1 ", 15); sha256_add(&s, code, 8); sha256_end(&s, k);
+    for (int i = 0; i < 20000; i++) { memcpy(h, k, 32); hmac_sha256(h, 32, code, 8, k); }
+    hmac_sha256(k, 32, "room", 4, h); memcpy(room, h, 16); hmac_sha256(k, 32, "key", 3, key);
+}
+static void server_read(char *v) {
+    char p[300], l[200]; v[0] = 0; snprintf(p, sizeof p, "%s/server.ini", dir); FILE *f = fopen(p, "r"); if (!f) return;
+    while (fgets(l, sizeof l, f)) if (!strncasecmp(l, "SERVER=", 7)) { l[7 + strcspn(l + 7, " \r\n;")] = 0; snprintf(v, 22, "%.21s", l + 7); }
+    fclose(f);
+}
+static int server_write(const char *v) { char p[300]; snprintf(p, sizeof p, "%s/server.ini", dir); FILE *f = fopen(p, "w"); if (!f) return -1; fprintf(f, "; server delle stanze: indirizzo IP e porta, uguale per tutti e due\r\nSERVER=%s\r\n", v); int bad = fflush(f) || fsync(fileno(f)); return fclose(f) || bad ? -1 : 0; }
+static int server_parse(const char *v, struct sockaddr_in *a) {
+    char b[24]; snprintf(b, sizeof b, "%s", v); char *c = strchr(b, ':'); int port = 7100; memset(a, 0, sizeof *a); a->sin_family = AF_INET;
+    if (c) { *c++ = 0; if (!*c || strspn(c, "0123456789") != strlen(c)) return -1; port = atoi(c); }
+    if (port < 1 || port > 65535 || inet_pton(AF_INET, b, &a->sin_addr) != 1) return -1;
+    a->sin_port = htons(port); return 0;
+}
+static int room(const char *server, const char *typed, char *msg, size_t mlen) {       /* typed: 0 creates a room */
+    struct sockaddr_in to; server_parse(server, &to); page(typed ? "Entra in una stanza" : "Crea una stanza"); at(6, OKC, "Un momento"); fflush(stdout);
+    room_ask q = {0}; memcpy(q.magic, "CPS2ROOM", 8); q.version = 1; q.op = typed ? OP_JOIN : OP_CREATE; char code[9] = ""; uint8_t secret[32], rnd[8];
+    if (files_id(q.files)) { snprintf(msg, mlen, "Mancano dei file: ricopia il pacchetto"); return 0; }
+    if (getrandom(q.client, 8, 0) != 8) return 0;
+    int s = socket(AF_INET, SOCK_DGRAM | SOCK_NONBLOCK | SOCK_CLOEXEC, 0); struct sockaddr_in me = {0}; me.sin_family = AF_INET; me.sin_port = htons(7000);      /* the port of the match: the router at home keeps the same way open */
+    if (bind(s, (void *)&me, sizeof me)) { me.sin_port = 0; if (bind(s, (void *)&me, sizeof me)) {} }
+    if (connect(s, (void *)&to, sizeof to)) { close(s); snprintf(msg, mlen, "Nessuna rete"); return 0; }
+    int fresh = 1, spin = 0, res = 0, state = -1, other_files = 0; int64_t next = 0, heard = ms(), paired = 0; uint32_t best = 0, between = 0; room_answer a = {0};
+    at(12, DIM, "Esc o tasto 2: indietro");
+    for (;;) {
+        if (fresh) {
+            if (typed) memcpy(code, typed, 9); else { if (getrandom(rnd, 8, 0) != 8) break; for (int i = 0; i < 8; i++) code[i] = CODE_SET[rnd[i] & 31]; }
+            code_keys(code, q.room, secret); fresh = 0;
+        }
+        int64_t t = ms();
+        if (t >= next) {
+            next = t + 250; uint32_t c = t; memcpy(q.clock, &c, 4); q.rtt[0] = best; q.rtt[1] = best >> 8; if (send(s, &q, sizeof q, 0) < 0) {}
+            char w = "|/-\\"[spin++ & 3];
+            if (t - heard > 3000) at(6, ERR, "Il server non risponde");
+            else if (state == ST_WAITING) { at(3, TXT, "Di' questo codice al tuo amico:"); at(4, SEL, "            %.4s-%.4s", code, code + 4); at(6, OKC, "Aspetto il tuo amico %c", w); }
+            else if (state == ST_NOROOM) at(6, TXT, "Cerco la stanza %.4s-%.4s %c", code, code + 4, w);
+            else if (state <= ST_COOKIE) at(6, OKC, "Mi collego al server %c", w);
+            if (best) at(10, DIM, "Ping con il server: %u ms", best);
+            if (other_files) { at(8, ERR, "Il tuo amico ha file diversi:"); at(9, ERR, "serve lo stesso pacchetto"); }
+            fflush(stdout);
+        }
+        ssize_t n = recv(s, &a, sizeof a, 0);
+        if (n == sizeof a && !memcmp(a.magic, q.magic, 8)) {
+            heard = t; uint32_t c; memcpy(&c, a.clock, 4); c = (uint32_t)t - c; if (c < 5000 && (!best || c < best)) best = c ? c : 1;
+            memcpy(q.cookie, a.cookie, 16); if (a.state == ST_COOKIE && state != ST_COOKIE) next = 0;
+            state = a.state; other_files = a.flags & 1;
+            if (state == ST_TAKEN) { fresh = 1; next = 0; continue; }
+            if (state == ST_VERSION) { snprintf(msg, mlen, "Versione diversa dal server"); break; }
+            if (state == ST_FULL) { snprintf(msg, mlen, "La stanza e' gia' piena"); break; }
+            if (state == ST_FILES) { snprintf(msg, mlen, "File diversi: serve lo stesso zip"); break; }
+            if (state == ST_BUSY) { snprintf(msg, mlen, "Server pieno, riprova fra poco"); break; }
+            if (state == ST_PAIRED) { between = a.rtt[0] | a.rtt[1] << 8; if (!paired) { paired = t; at(3, TXT, ""); at(4, TXT, ""); at(8, TXT, ""); at(9, TXT, ""); at(10, TXT, ""); at(12, TXT, ""); next = 0; } if (between || t - paired > 1500) { res = 10; break; } }
+            continue;
+        }
+        struct pollfd w2[2] = {{0, POLLIN, 0}, {s, POLLIN, 0}}; if (poll(w2, 2, 50) > 0 && (w2[0].revents & (POLLIN | POLLHUP)) && key(0) == K_ESC && !paired) { q.op = OP_LEAVE; if (send(s, &q, sizeof q, 0) < 0) {} break; }
+    }
+    close(s); if (res != 10) return 0;
+    conf c = {0}; for (int i = 0; i < 32; i++) sprintf(c.word + 2 * i, "%02x", secret[i]);
+    char extra[120], tok[33]; for (int i = 0; i < 16; i++) sprintf(tok + 2 * i, "%02x", a.token[i]);
+    char ip[16]; inet_ntop(AF_INET, &to.sin_addr, ip, 16); snprintf(extra, sizeof extra, "RELAY=%s\r\nPORTA_RELAY=%d\r\nGETTONE=%s\r\n", ip, ntohs(to.sin_port), tok);
+    strcpy(c.player, a.player == 1 ? "1" : "2"); strcpy(c.port, "7000"); if (conf_write(&c, lan_file, extra)) { snprintf(msg, mlen, "Non riesco a scrivere le impostazioni"); return 0; }
+    at(6, OKC, "Collegati! Sei il giocatore %s", c.player); if (between) at(8, between > 120 ? ERR : TXT, "Ping fra voi: circa %u ms", between);
+    if (between > 120) at(9, ERR, "Alto: il gioco puo' rallentare"); at(10, TXT, "Il gioco parte su tutti e due."); fflush(stdout); sleep(2); return 10;
+}
+static int rooms(void) {
+    char server[24], code[12] = "", msg[60] = ""; server_read(server); int sel = server[0] ? 0 : 2;
+    for (;;) {
+        struct sockaddr_in a; page("Stanza online"); static const char *L[] = {"Crea una stanza", "Entra con un codice", "Server", "Torna indietro"};
+        for (int i = 0; i < 4; i++) if (i == 2) at(6, sel == 2 ? SEL : TXT, "%-13s%.24s", L[2], server); else at(i < 2 ? 3 + i : 8, sel == i ? SEL : TXT, "%s", L[i]);
+        if (msg[0]) at(11, ERR, "%s", msg); else at(11, DIM, sel == 0 ? "Poi dai il codice al tuo amico" : sel == 1 ? "Scrivi il codice del tuo amico" : sel == 2 ? "IP:porta, uguale per tutti e due" : "");
+        at(12, DIM, "Il tuo IP non si vede all'amico"); fflush(stdout);
+        int k = key(60000); if (k == K_NONE) continue;
+        msg[0] = 0; if (k == K_ESC) return 0;
+        if (k == K_UP) sel = (sel + 3) % 4; else if (k == K_DOWN) sel = (sel + 1) % 4;
+        else if (k == K_ENTER && sel == 3) return 0;
+        else if (k == K_ENTER && sel == 2) { edit(6, L[2], server, 21, "0123456789.:"); if (server[0] && server_parse(server, &a)) snprintf(msg, sizeof msg, "Scrivi per esempio 1.2.3.4:7100"); else if (server_write(server)) snprintf(msg, sizeof msg, "Non riesco a salvare server.ini"); }
+        else if (k == K_ENTER) {
+            if (!server[0] || server_parse(server, &a)) { snprintf(msg, sizeof msg, "Prima scrivi l'indirizzo del server"); sel = 2; continue; }
+            if (sel == 1) { code[0] = 0; edit(4, "Codice", code, 8, CODE_SET); if (!code[0]) continue; if (strlen(code) != 8) { snprintf(msg, sizeof msg, "Il codice ha 8 caratteri"); continue; } }
+            if (room(server, sel == 1 ? code : 0, msg, sizeof msg)) return 10;
         }
     }
 }
@@ -267,14 +361,14 @@ int main(int argc, char **argv) {
     if (tcgetattr(0, &old)) { fprintf(stderr, "serve un terminale\n"); return 2; }
     struct termios t = old; cfmakeraw(&t); t.c_oflag |= OPOST; tcsetattr(0, TCSANOW, &t); raw = 1; signal(SIGTERM, on_sig); signal(SIGHUP, on_sig); signal(SIGINT, on_sig);
     if (sysconf(_SC_NPROCESSORS_CONF) == 2) { cpu_set_t cs; CPU_ZERO(&cs); CPU_SET(0, &cs); sched_setaffinity(0, sizeof cs, &cs); }     /* CPU 1 is busy with Main_MiSTer */
-    static const char *I[] = {"Gioca in LAN", "Gioca online", "Prova da solo", "Esci"}, *H[] = {"Trova da solo l'altro MiSTer", "Con un amico, via Internet", "Controlla video e audio", ""}; int sel = 0, r = 0;
+    static const char *I[] = {"Gioca in LAN", "Stanza online", "Online con IP", "Prova da solo", "Esci"}, *H[] = {"Trova da solo l'altro MiSTer", "Con un codice, IP nascosto", "Diretto, senza server", "Controlla video e audio", ""}; int sel = 0, r = 0;
     for (;;) {
-        page("Super Street Fighter II X"); for (int i = 0; i < 4; i++) at(3 + i, sel == i ? SEL : TXT, " %s", I[i]);
+        page("Super Street Fighter II X"); for (int i = 0; i < 5; i++) at(3 + i, sel == i ? SEL : TXT, " %s", I[i]);
         at(9, DIM, "%s", H[sel]); if (err[0]) at(10, ERR, "%s", err);
         at(12, DIM, "Frecce o pad, Invio o tasto 1"); fflush(stdout);
         int k = key(60000); if (k == K_NONE) continue;
-        err[0] = 0; if (k == K_UP) sel = (sel + 3) % 4; else if (k == K_DOWN) sel = (sel + 1) % 4; else if (k == K_ESC) break;
-        else if (k == K_ENTER) { r = sel == 0 ? lan() : sel == 1 ? online() : sel == 2 ? 12 : 0; if (r || sel == 3) break; }
+        err[0] = 0; if (k == K_UP) sel = (sel + 4) % 5; else if (k == K_DOWN) sel = (sel + 1) % 5; else if (k == K_ESC) break;
+        else if (k == K_ENTER) { r = sel == 0 ? lan() : sel == 1 ? rooms() : sel == 2 ? online() : sel == 3 ? 12 : 0; if (r || sel == 4) break; }
     }
     if (r == 10) sleep(1);
     tty_off(); return r;

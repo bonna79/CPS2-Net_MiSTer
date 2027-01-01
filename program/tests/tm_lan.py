@@ -37,7 +37,7 @@ direct(); go('one cable, second menu opened 3 s later',delay=3)
 direct(); sh('ip -n m1 addr add 192.168.1.11/24 dev eth0; ip -n m2 addr add 169.254.7.7/16 dev eth0'); go('one cable, leftover addresses that do not match')
 router(2); go('router')
 router(3); go('router, three MiSTers: exactly two pair',n=3)
-router(2); r=root(1); s=S(r,ns='m1',lan='/tmp/cps2net-tests/lan1.ini'); s.k('\r'); r2=root(2); open(r2+'/_Arcade/cores/jtcps2net.rbf','w').write('other'); q=S(r2,ns='m2',lan='/tmp/cps2net-tests/lan2.ini'); q.k('\r'); s.pump(1.5); q.pump(.5); ck('different core: explained, not started','file diversi' in s.text() and s.p.poll() is None,s.text()); s.k('\x1b'); s.pump(.2); ck('back to the menu','Gioca online' in s.text()); s.end(.1); q.end(.1)
+router(2); r=root(1); s=S(r,ns='m1',lan='/tmp/cps2net-tests/lan1.ini'); s.k('\r'); r2=root(2); open(r2+'/_Arcade/cores/jtcps2net.rbf','w').write('other'); q=S(r2,ns='m2',lan='/tmp/cps2net-tests/lan2.ini'); q.k('\r'); s.pump(1.5); q.pump(.5); ck('different core: explained, not started','file diversi' in s.text() and s.p.poll() is None,s.text()); s.k('\x1b'); s.pump(.2); ck('back to the menu','Stanza online' in s.text()); s.end(.1); q.end(.1)
 direct(); sh('ip -n m2 link set eth0 down'); s=S(root(1),ns='m1',lan='/tmp/cps2net-tests/lan1.ini'); s.k('\r'); s.pump(.6); ck('no cable: explained','non e\' collegato' in s.text(),s.text()); s.end(.1)
 mac=lambda i: subprocess.run(['ip','netns','exec',f'm{i}','cat','/sys/class/net/eth0/address'],capture_output=True,text=True).stdout.strip()
 def same():
