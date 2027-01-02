@@ -10,11 +10,93 @@ F=${CPS2NET_ROOT:-/media/fat}; D=$F/cps2opennet; W=$D/.aggiorna
 FONTE=${CPS2NET_FONTE:-https://github.com/bonna79/CPS2-Net_MiSTer/raw/prova-2.0/download}
 T=; MODO=${1:-installa}; export LC_ALL=C
 
-dice() { [ "$MODO" = controlla ] || echo "$*"; }
-basta() { if [ "$MODO" = controlla ]; then echo "ERRORE $1"; else echo; echo "FERMATO: $1"; [ -z "$2" ] || echo "$2"; fi; exit 1; }
+# testi: dal menu li traduce cps2menu (CPS2NET_MOSTRA); da soli sono in italiano, in inglese, o in tutte e due se la lingua non e' ancora scelta
+L=; if [ -z "$CPS2NET_MOSTRA" ]; then L=tutte; [ ! -f "$D/lingua.txt" ] || IFS= read -r -n 2 L < "$D/lingua.txt"; fi; [ "$L" != it ] || L=
+# inglese, scritto da program/tools/lingue.py
+INGLESE="
+Cerco l'ultima versione...|Looking for the latest version...
+Versione installata: %s|Installed version: %s
+Ultima versione:     %s|Latest version:    %s
+Scarico la versione %s...|Downloading version %s...
+Verifico i file scaricati...|Checking the downloaded files...
+File giusti: %s|Files right: %s
+Copio i file sulla scheda SD...|Copying the files to the SD card...
+Rileggo e verifico le copie...|Reading back and checking the copies...
+Sostituisco i file. NON SPEGNERE|Replacing the files. DO NOT POWER OFF
+Ultima verifica...|Last check...
+FATTO: CPS2 Open Net %s|DONE: CPS2 Open Net %s
+File cambiati: %s|Files changed: %s
+ORA RIAVVIA IL MISTER.|NOW RESTART THE MISTER.
+E' tutto a posto: niente da fare.|Everything is in order: nothing to do.
+Hai gia' una versione piu' recente.|You already have a newer version.
+Non cambio niente.|I change nothing.
+Aspetto l'ora da Internet...|Waiting for the time from the Internet...
+Un aggiornamento si era fermato a meta'.|An update had stopped half way.
+Rimetto i file di prima...|Putting the old files back...
+Fatto.|Done.
+Ho rimesso i file di prima.|I have put the old files back.
+Non riesco a rimettere tutti i file di prima: riavvia e lancia install_cps2_open_net.|I cannot put all the old files back: restart and run install_cps2_open_net.
+Non e' cambiato niente.|Nothing has changed.
+Non e' cambiato niente. Riprova.|Nothing has changed. Try again.
+Non e' cambiato niente. Controlla la scheda SD.|Nothing has changed. Check the SD card.
+Controlla la rete e riprova.|Check the network and try again.
+Controlla il cavo di rete e riprova fra un minuto.|Check the network cable and try again in a minute.
+Riprova piu' tardi.|Try again later.
+Riavvia il MiSTer e riprova.|Restart the MiSTer and try again.
+Chiudi il gioco, poi riprova.|Close the game, then try again.
+Lancia update_all, che aggiorna i certificati, e riprova.|Run update_all, which updates the certificates, and try again.
+Scarica install_cps2_open_net.sh da GitHub.|Download install_cps2_open_net.sh from GitHub.
+Aggiorna il Linux del MiSTer con update_all.|Update the MiSTer Linux with update_all.
+Servono %s MB liberi.|%s MB free are needed.
+Le copie sono in cps2opennet/.aggiorna. Scrivi una Issue su GitHub.|The copies are in cps2opennet/.aggiorna. Open an Issue on GitHub.
+FERMATO: %s|STOPPED: %s
+Internet non risponde|the Internet does not answer
+file non trovato su GitHub|file not found on GitHub
+memoria temporanea piena|temporary memory full
+connessione sicura non riuscita|secure connection failed
+scaricamento interrotto (%s)|download interrupted (%s)
+file scaricato non valido|downloaded file not valid
+risposta di GitHub non valida|answer of GitHub not valid
+elenco dei file rovinato|list of files damaged
+serve l'installatore nuovo|the new installer is needed
+manca l'ora da Internet|no time from the Internet
+poco spazio sulla scheda SD|not enough room on the SD card
+non riesco a scrivere sulla scheda SD|cannot write on the SD card
+la scheda SD non ha scritto bene|the SD card did not write properly
+non riesco a copiare i file vecchi|cannot copy the old files
+il file scaricato e' rovinato|the downloaded file is damaged
+il file scaricato non si apre|the downloaded file does not open
+un aggiornamento e' gia' in corso|an update is already running
+c'e' una partita o il menu aperto|a match or the menu is open
+manca il programma %s|the program %s is missing
+%s e' una cartella|%s is a folder
+%s non e' una cartella|%s is not a folder
+file rovinato: %s|damaged file: %s
+il pacchetto contiene file in piu'|the package has extra files
+non riesco a sostituire %s|cannot replace %s
+verifica finale non riuscita: %s|final check failed: %s
+non riesco a rimettere tutti i file|cannot put all the files back
+ROM non trovate in games/mame:|ROMs not found in games/mame:
+Non sono incluse: copiale tu.|They are not included: copy them yourself.
+nessuna|none
+Installo CPS2 Open Net %s?|Install CPS2 Open Net %s?
+File mancanti o diversi: %s. Li riparo?|Missing or different files: %s. Repair them?
+Aggiorno alla versione %s?|Update to version %s?
+Tasto 1 o Invio: si|Button 1 or Enter: yes
+Tasto 2 o Esc: no|Button 2 or Esc: no
+Non ho cambiato niente.|I have changed nothing.
+non trovo la scheda SD in %s|no SD card found in %s
+"
+# fine inglese
+inglese() { local a b x; while IFS='|' read -r a b; do case $a in
+    "$1") echo "$b"; return 0 ;;
+    *%s*) x=${a%%\%s*}; a=${a#*\%s}; if [[ -n $x$a && $1 == "$x"*"$a" ]]; then x=${1#"$x"}; x=${x%"$a"}; echo "${b%%\%s*}$(inglese "$x")${b#*\%s}"; return 0; fi ;; esac; done <<< "$INGLESE"; echo "$1"; }
+scrivi() { local e; if [ -z "$L" ]; then echo "$1"; return 0; fi; e=$(inglese "$1"); if [ "$L" != tutte ]; then echo "$e"; elif [ "$e" = "$1" ]; then echo "$1"; elif [ $((${#1} + ${#e})) -lt 75 ]; then echo "$1 / $e"; else echo "$1"; echo "$e"; fi; return 0; }
+dice() { [ "$MODO" = controlla ] || scrivi "$*"; }
+basta() { if [ "$MODO" = controlla ]; then echo "ERRORE $1"; else echo; scrivi "FERMATO: $1"; [ -z "$2" ] || scrivi "$2"; fi; exit 1; }
 pulisci() { case $T in /tmp/cps2opennet.*) rm -rf "${T:?}" ;; esac; }
 lavoro_via() { case $W in */cps2opennet/.aggiorna) rm -rf "${W:?}" ;; esac; sync; }      # solo la nostra cartella di lavoro
-niente() { lavoro_via; basta "$1" "Non e' cambiato niente. $2"; }
+niente() { lavoro_via; basta "$1" "Non e' cambiato niente.${2:+ $2}"; }
 dim() { stat -c %s "$1" 2>/dev/null; }
 somma() { local x; x=$(sha256sum < "$1" 2>/dev/null) && echo "${x%% *}"; }
 giusto() { [ -f "$1" ] && [ ! -L "$1" ] && [ "$(dim "$1")" = "$3" ] && [ "$(somma "$1")" = "$2" ]; }    # giusto <file> <sha256> <byte>
@@ -29,7 +111,7 @@ ammesso() {
         *) return 1 ;;
     esac
 }
-personale() { case ${1,,} in cps2opennet/gioco.txt | cps2opennet/online.ini | cps2opennet/server.ini | cps2opennet/importato.txt | cps2opennet/mac* | cps2opennet/risultato* | cps2opennet/online_stats.json | cps2opennet/blocco.txt) return 0 ;; esac; return 1; }
+personale() { case ${1,,} in cps2opennet/gioco.txt | cps2opennet/online.ini | cps2opennet/server.ini | cps2opennet/lingua.txt | cps2opennet/importato.txt | cps2opennet/mac* | cps2opennet/risultato* | cps2opennet/online_stats.json | cps2opennet/blocco.txt | cps2opennet/diagnostica.txt) return 0 ;; esac; return 1; }
 
 # versioni: numeri separati da punti; 2.10 viene dopo 2.9, 2.0-prova1 viene prima di 2.0
 versione_buona() { [[ $1 =~ ^[0-9]{1,4}(\.[0-9]{1,4}){1,2}(-[a-z]+[0-9]{0,4})?$ ]]; }
@@ -114,9 +196,9 @@ cartelle() {                                                                  # 
 }
 ripara() {
     [ -e "$W" ] || return 0
-    if [ -f "$W/piano" ]; then echo "Un aggiornamento si era fermato a meta'."; echo "Rimetto i file di prima..."
+    if [ -f "$W/piano" ]; then scrivi "Un aggiornamento si era fermato a meta'."; scrivi "Rimetto i file di prima..."
         torna_indietro || basta "non riesco a rimettere tutti i file" "Le copie sono in cps2opennet/.aggiorna. Scrivi una Issue su GitHub."
-        echo "Fatto."
+        scrivi "Fatto."
     else lavoro_via; fi
 }
 annulla() {                                                                   # errore durante la sostituzione
@@ -125,7 +207,7 @@ annulla() {                                                                   # 
 }
 sostituisci() {                                                               # usa DA=(indici dei file da mettere)
     local i p s b sd="non riesco a scrivere sulla scheda SD" letta="la scheda SD non ha scritto bene"; mkdir -p "$D" && mkdir "$W" "$W/nuovi" "$W/vecchi" || niente "$sd"
-    echo "Copio i file sulla scheda SD..."
+    scrivi "Copio i file sulla scheda SD..."
     for i in "${DA[@]}"; do cp "$T/zip/${NF[i]}" "$W/nuovi/$i" || niente "$sd"; permessi "$W/nuovi/$i" "${NF[i]}"; done
     : > "$W/piano.tmp" || niente "$sd"
     for i in "${DA[@]}"; do p=${NF[i]}
@@ -133,21 +215,21 @@ sostituisci() {                                                               # 
         else echo "$i|nuovo|0|$p" >> "$W/piano.tmp" || niente "$sd"; fi
     done
     cp "$T/io.sh" "$W/ripara.sh" || niente "$sd"; cp "$W/piano.tmp" "$T/piano" || niente "memoria temporanea piena"; rileggi
-    echo "Rileggo e verifico le copie..."
+    scrivi "Rileggo e verifico le copie..."
     for i in "${DA[@]}"; do giusto "$W/nuovi/$i" "${NS[i]}" "${NB[i]}" || niente "$letta" "Controlla la scheda SD."; done
     while IFS='|' read -r i s b p; do [ "$s" = nuovo ] || giusto "$W/vecchi/$i" "$s" "$b" || niente "$letta" "Controlla la scheda SD."; done < "$T/piano"
     [ "$(wc -l < "$T/piano")" = ${#DA[@]} ] && cmp -s "$T/piano" "$W/piano.tmp" && cmp -s "$T/io.sh" "$W/ripara.sh" || niente "$letta" "Controlla la scheda SD."
-    cartelle crea; echo "Sostituisco i file. NON SPEGNERE"
+    cartelle crea; scrivi "Sostituisco i file. NON SPEGNERE"
     trap '' HUP INT TERM QUIT TSTP PIPE                                      # da qui in poi si finisce o si torna indietro
     mv -fT "$W/piano.tmp" "$W/piano" || niente "$sd"; sync
     for i in "${DA[@]}"; do mv -fT "$W/nuovi/$i" "$F/${NF[i]}" || annulla "non riesco a sostituire ${NF[i]}"; done
-    rileggi; echo "Ultima verifica..."
+    rileggi; scrivi "Ultima verifica..."
     for i in "${DA[@]}"; do giusto "$F/${NF[i]}" "${NS[i]}" "${NB[i]}" || annulla "verifica finale non riuscita: ${NF[i]}"; done
     rm -f "${W:?}/piano" || annulla "$sd"; sync; lavoro_via
 }
 
 conferma() {                                                                  # Invio o tasto 1 del pad = si, Esc o tasto 2 = no
-    local k; echo; echo "$1"; echo "Tasto 1 o Invio: si"; echo "Tasto 2 o Esc: no"; read -r -s -t 0.3 -n 1000 k
+    local k; echo; scrivi "$1"; scrivi "Tasto 1 o Invio: si"; scrivi "Tasto 2 o Esc: no"; read -r -s -t 0.3 -n 1000 k
     while IFS= read -r -s -n 1 k; do
         case $k in "") return 0 ;; $'\e') IFS= read -r -s -n 1 -t 0.1 k || return 1; IFS= read -r -s -n 1 -t 0.1 k ;; esac      # le frecce cominciano con Esc: si ignorano
     done; return 1
@@ -156,7 +238,7 @@ roms() {                                                                      # 
     local z c r m=(); while read -r z; do r=0
         for c in "$F/games/mame" "$F/_Arcade/mame" /media/usb[0-7]/games/mame /media/usb[0-7]/_Arcade/mame; do [ ! -f "$c/$z" ] || r=1; done; [ $r = 1 ] || m+=("$z")
     done < <({ echo qsound.zip; grep -v '^;' "$D/giochi.txt" | cut -d'|' -f3; } | tr -d '\r' | sort -u)
-    [ ${#m[@]} = 0 ] || { echo; echo "ROM non trovate in games/mame:"; echo "${m[*]}"; echo "Non sono incluse: copiale tu."; }
+    [ ${#m[@]} = 0 ] || { echo; scrivi "ROM non trovate in games/mame:"; echo "${m[*]}"; scrivi "Non sono incluse: copiale tu."; }
 }
 
 main() {
@@ -173,31 +255,31 @@ main() {
     ! occupato || basta "c'e' una partita o il menu aperto" "Chiudi il gioco, poi riprova."
     cat "${BASH_SOURCE[0]}" > "$T/io.sh" && [ -s "$T/io.sh" ] || basta "memoria temporanea piena" "Riavvia il MiSTer e riprova."
     if [ "$MODO" = ripara ]; then ripara; exit 0; fi
-    echo "CPS2 OPEN NET"; echo; ripara
-    HO=$(installata); orologio; echo "Cerco l'ultima versione..."; scarica ultima.txt "$T/ultima.txt" 65536; leggi_elenco "$T/ultima.txt"
-    echo "Versione installata: ${HO:-nessuna}"; echo "Ultima versione:     $V"
-    if [ -n "$HO" ] && piu_recente "$HO" "$V"; then echo; echo "Hai gia' una versione piu' recente."; echo "Non cambio niente."; exit 0; fi
+    scrivi "CPS2 OPEN NET"; echo; ripara
+    HO=$(installata); orologio; scrivi "Cerco l'ultima versione..."; scarica ultima.txt "$T/ultima.txt" 65536; leggi_elenco "$T/ultima.txt"
+    scrivi "Versione installata: ${HO:-nessuna}"; scrivi "Ultima versione:     $V"
+    if [ -n "$HO" ] && piu_recente "$HO" "$V"; then echo; scrivi "Hai gia' una versione piu' recente."; scrivi "Non cambio niente."; exit 0; fi
     cartelle; DA=()
     for i in "${!NF[@]}"; do x=$F/${NF[i]}; [ ! -d "$x" ] || basta "${NF[i]} e' una cartella" "Non e' cambiato niente."
         if [ "${NT[i]}" = iniziale ] && [ -e "$x" ]; then continue; fi        # impostazioni: si mettono solo se mancano
         giusto "$x" "${NS[i]}" "${NB[i]}" || { DA+=("$i"); tot=$((tot + NB[i])); [ ! -e "$x" ] || tot=$((tot + $(dim "$x"))); }
     done
-    if [ ${#DA[@]} = 0 ]; then echo; echo "E' tutto a posto: niente da fare."; roms; exit 0; fi
+    if [ ${#DA[@]} = 0 ]; then echo; scrivi "E' tutto a posto: niente da fare."; roms; exit 0; fi
     # spazio: file nuovi e copie dei vecchi, con fino a 256 KB persi per ogni file nelle schede grandi
     serve=$((tot / 1024 + ${#DA[@]} * 512 + 4096)); libero=$(df -Pk "$F" | awk 'NR==2 {print $4}'); [ "${libero:-0}" -ge $serve ] || basta "poco spazio sulla scheda SD" "Servono $((serve / 1024 + 1)) MB liberi."
     x=0; for i in "${NB[@]}"; do x=$((x + i)); done; libero=$(df -Pk "$T" | awk 'NR==2 {print $4}'); [ "${libero:-0}" -ge $(((x + ZB) / 1024 + 2048)) ] || basta "memoria temporanea piena" "Riavvia il MiSTer e riprova."
     if [ "$MODO" = installa ]; then
-        if [ -z "$HO" ]; then x="Installo CPS2 Open Net $V?"; elif [ "$HO" = "$V" ]; then x="File mancanti o diversi: ${#DA[@]}. Li riparo?"; else x="Aggiorno dalla $HO alla $V?"; fi
-        conferma "$x" || { echo; echo "Non ho cambiato niente."; exit 0; }
+        if [ -z "$HO" ]; then x="Installo CPS2 Open Net $V?"; elif [ "$HO" = "$V" ]; then x="File mancanti o diversi: ${#DA[@]}. Li riparo?"; else x="Aggiorno alla versione $V?"; fi
+        conferma "$x" || { echo; scrivi "Non ho cambiato niente."; exit 0; }
     fi
-    echo; echo "Scarico la versione $V..."; scarica "$Z" "$T/p.zip" "$ZB"; echo "Verifico i file scaricati..."
+    echo; scrivi "Scarico la versione $V..."; scarica "$Z" "$T/p.zip" "$ZB"; scrivi "Verifico i file scaricati..."
     giusto "$T/p.zip" "$ZS" "$ZB" || basta "il file scaricato e' rovinato" "Non e' cambiato niente. Riprova."
     mkdir "$T/zip" && unzip -qq "$T/p.zip" -d "$T/zip" > /dev/null 2>&1 || basta "il file scaricato non si apre" "Non e' cambiato niente."
     for i in "${!NF[@]}"; do giusto "$T/zip/${NF[i]}" "${NS[i]}" "${NB[i]}" || basta "file rovinato: ${NF[i]}" "Non e' cambiato niente."; done
     [ "$(find "$T/zip" ! -type d | wc -l)" = ${#NF[@]} ] || basta "il pacchetto contiene file in piu'" "Non e' cambiato niente."
-    echo "File giusti: ${#NF[@]} su ${#NF[@]}"
+    scrivi "File giusti: ${#NF[@]}/${#NF[@]}"
     sostituisci
-    echo; echo "FATTO: CPS2 Open Net $V"; echo "File cambiati: ${#DA[@]}"; [ -n "$HO" ] || roms
-    echo; echo "ORA RIAVVIA IL MISTER."; exit 0
+    echo; scrivi "FATTO: CPS2 Open Net $V"; scrivi "File cambiati: ${#DA[@]}"; [ -n "$HO" ] || roms
+    echo; scrivi "ORA RIAVVIA IL MISTER."; exit 0
 }
 main "$@"; exit
