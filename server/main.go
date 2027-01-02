@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-// cps2net-server: rooms with a code and relay for CPS2-Net. One UDP port, nothing stored on disk.
+// cps2opennet-server: rooms with a code and relay for CPS2 Open Net. One UDP port, nothing stored on disk.
 // A player never receives the address of the other one. The server never receives the code of the room or the key of the match, only a number derived from the code.
 package main
 
@@ -38,7 +38,7 @@ func main() {
 	c.SetWriteBuffer(4 << 20)
 	h := newHub(*rooms, time.Now())
 	log.SetFlags(log.LstdFlags | log.LUTC)
-	log.Printf("cps2net-server %s ready on UDP %s, at most %d rooms. Player addresses are never written here", version, c.LocalAddr(), *rooms)
+	log.Printf("cps2opennet-server %s ready on UDP %s, at most %d rooms. Player addresses are never written here", version, c.LocalAddr(), *rooms)
 	stop := make(chan os.Signal, 1)
 	signal.Notify(stop, os.Interrupt, syscall.SIGTERM)
 	go func() { <-stop; c.Close() }()

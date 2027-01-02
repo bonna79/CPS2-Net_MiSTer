@@ -1,6 +1,6 @@
 # the internet case: each player behind a home router. Player A has forwarded UDP 7000; B's router changes B's source port
 import subprocess,json,os,time
-T='/tmp/cps2net-tests/'; sh=lambda c,q=True: subprocess.run(c,shell=True,stderr=subprocess.DEVNULL if q else None).returncode
+T='/tmp/cps2opennet-tests/'; sh=lambda c,q=True: subprocess.run(c,shell=True,stderr=subprocess.DEVNULL if q else None).returncode
 def go(fwd):
     ns=['na','ra','rb','nb','inet']; [sh('ip netns del '+n) for n in ns]; [sh('ip netns add '+n) for n in ns]
     sh('ip -n inet link add br0 type bridge; ip -n inet link set br0 up')
@@ -11,7 +11,7 @@ def go(fwd):
     time.sleep(1); ps=[]
     for i,h,o in ((1,'na','203.0.113.2'),(2,'nb','203.0.113.1')):
         json.dump(dict(version=1,match_id='x',game='ssf2xj',rom_sha256='11'*32,player=i,local_port=7000,peer=dict(ip=o,port=7000),relay=None,key='22'*32,delay=0),open(f'{T}n{i}.json','w'))
-        ps.append(subprocess.Popen(['ip','netns','exec',h,__import__('os').path.dirname(__import__('os').path.abspath(__file__))+'/../build/cps2net',f'{T}n{i}.json'],env=dict(os.environ,CPSNET_BACKEND='mock',CPSNET_INPUT=f'seed:{i}',CPSNET_LIMIT='300',CPSNET_STATS=f'{T}n{i}.st',CPSNET_SETUP_MS='9000'),stderr=subprocess.DEVNULL))
+        ps.append(subprocess.Popen(['ip','netns','exec',h,__import__('os').path.dirname(__import__('os').path.abspath(__file__))+'/../build/cps2opennet',f'{T}n{i}.json'],env=dict(os.environ,CPSNET_BACKEND='mock',CPSNET_INPUT=f'seed:{i}',CPSNET_LIMIT='300',CPSNET_STATS=f'{T}n{i}.st',CPSNET_SETUP_MS='9000'),stderr=subprocess.DEVNULL))
     for p in ps: p.wait(40)
     r=[json.load(open(f'{T}n{i}.st')) for i in (1,2)]; print('port open at one house' if fwd else 'no port open',[(x['reason'],x['frames'],x['hash_ok'],x['hash_bad']) for x in r]); [sh('ip netns del '+n) for n in ns]
 go(True); go(False)

@@ -1,8 +1,8 @@
-# Guida al server delle stanze di CPS2 Open Net 1.5 beta
+# Guida al server delle stanze di CPS2 Open Net 1.6
 
 [English version](https://github.com/bonna79/CPS2-Net_MiSTer/blob/main/docs/SERVER_GUIDE_EN.md) · [Guida per chi gioca](https://github.com/bonna79/CPS2-Net_MiSTer/blob/main/docs/GUIDA_IT.md)
 
-> **È una beta.** Il server è stato provato su un NAS Synology con processore Intel e con due MiSTer veri nella stessa casa. Fra due case, via Internet, è stato provato solo in simulazione.
+> **Cosa è provato.** Il server è stato provato su un NAS Synology con processore Intel e con due MiSTer veri nella stessa casa. Fra due case, via Internet, è stato provato solo in simulazione.
 
 Il server collega due MiSTer con un codice di 8 caratteri. Tutti i dati della partita passano da lui, quindi i giocatori non ricevono l'IP l'uno dell'altro e non aprono porte sul proprio router. **Basta un server per tutto il gruppo**: chi gioca soltanto non deve installarlo.
 
@@ -20,21 +20,21 @@ Funziona su Linux con processore Intel o AMD a 64 bit, oppure ARM a 64 o 32 bit 
 Serve un modello con **Container Manager** nel Centro pacchetti. Con DSM più vecchi del 7.2 il pacchetto si chiama Docker ed è diverso: questa guida vale per Container Manager.
 
 1. Installa **Container Manager** dal **Centro pacchetti**.
-2. Scarica [CPS2-Net-Server_v1.5-beta.zip](https://github.com/bonna79/CPS2-Net_MiSTer/raw/main/download/CPS2-Net-Server_v1.5-beta.zip) ed estrailo sul computer.
-3. In **File Station** apri la cartella `docker` e al suo interno crea `cps2net-server`.
+2. Scarica [CPS2-Open-Net-Server_v1.6.zip](https://github.com/bonna79/CPS2-Net_MiSTer/raw/main/download/CPS2-Open-Net-Server_v1.6.zip) ed estrailo sul computer.
+3. In **File Station** apri la cartella `docker` e al suo interno crea `cps2opennet-server`.
 4. Carica in quella cartella `docker-compose.yml`, `start.sh` e la cartella `bin`.
 5. Apri **Container Manager**, **Progetto**, **Crea**.
-6. Come nome scrivi `cps2net-server`. Come percorso scegli la cartella appena creata. Quando chiede se usare il `docker-compose.yml` esistente, conferma.
+6. Come nome scrivi `cps2opennet-server`. Come percorso scegli la cartella appena creata. Quando chiede se usare il `docker-compose.yml` esistente, conferma.
 7. In **Impostazioni portale Web** lascia la casella **vuota** e premi **Avanti**.
 8. Completa la procedura. Al primo avvio il NAS scarica una piccola immagine di sistema (busybox).
-9. Controlla: **Container**, **cps2net-server**, scheda **Log**. Deve esserci una riga con `ready on UDP 0.0.0.0:7100`.
+9. Controlla: **Container**, **cps2opennet-server**, scheda **Log**. Deve esserci una riga con `ready on UDP 0.0.0.0:7100`.
 10. Se il firewall di DSM è attivo: **Pannello di controllo**, **Sicurezza**, **Firewall**, **Modifica regole**, e consenti la porta **7100 UDP**.
 
 ## 3. Installarlo su un altro Linux
 Con Docker, nella cartella estratta:
 ```
 docker compose up -d
-docker logs cps2net-server
+docker logs cps2opennet-server
 ```
 Senza Docker: `sh start.sh`. Per usare un'altra porta: `PORT=7200 sh start.sh`, oppure cambia `PORT` in `docker-compose.yml`.
 
@@ -54,7 +54,7 @@ Se l'indirizzo WAN scritto nel router è diverso da quello mostrato da un sito c
 Per provare in casa, con i due MiSTer nella stessa rete del NAS, non serve aprire niente.
 
 ## 5. Cosa scrivono i giocatori
-Sul MiSTer: **Scripts**, **cps2net**, **Stanza online**, voce **Server**.
+Sul MiSTer: **Scripts**, **cps2opennet**, **Stanza online**, voce **Server**.
 
 | Dove si trova il MiSTer | Cosa scrivere |
 |---|---|
@@ -83,5 +83,6 @@ Una riga nuova compare quando cambia qualcosa. L'orario dentro la riga è UTC.
 - Non ci sono account: chi conosce l'indirizzo del server può creare stanze. Dallo solo a chi vuoi.
 
 ## 8. Aggiornarlo o toglierlo
+- **Dalla 1.5:** il server 1.5 funziona anche con i MiSTer 1.6, quindi non serve cambiarlo. Nella 1.6 è cambiato solo il nome. Se lo sostituisci, togli prima quello vecchio (`cps2net-server`): usano la stessa porta.
 - **Aggiornare:** ferma il progetto, sostituisci i file, riavvialo. Le partite in corso cadono.
-- **Togliere:** elimina il progetto in Container Manager, poi la cartella `cps2net-server`, e chiudi la porta sul router.
+- **Togliere:** elimina il progetto in Container Manager, poi la cartella `cps2opennet-server`, e chiudi la porta sul router.

@@ -1,8 +1,8 @@
-# CPS2 Open Net 1.5 beta room server guide
+# CPS2 Open Net 1.6 room server guide
 
 [Versione italiana](https://github.com/bonna79/CPS2-Net_MiSTer/blob/main/docs/GUIDA_SERVER_IT.md) · [Guide for players](https://github.com/bonna79/CPS2-Net_MiSTer/blob/main/docs/GUIDE_EN.md)
 
-> **This is a beta.** The server has been tested on an Intel-based Synology NAS with two real MiSTers in the same home. Between two homes, over the Internet, it has only been tested in simulation.
+> **What is tested.** The server has been tested on an Intel-based Synology NAS with two real MiSTers in the same home. Between two homes, over the Internet, it has only been tested in simulation.
 
 The server connects two MiSTers with an 8-character code. All the data of the match goes through it, so the players do not receive each other's IP address and do not open ports on their own routers. **One server is enough for the whole group**: people who only play do not install it.
 
@@ -20,21 +20,21 @@ It runs on Linux with a 64-bit Intel or AMD processor, or with a 64-bit or 32-bi
 You need a model with **Container Manager** in Package Center. On DSM versions older than 7.2 the package is called Docker and is different: this guide is for Container Manager. The names below are those of the English DSM and may differ slightly from yours.
 
 1. Install **Container Manager** from **Package Center**.
-2. Download [CPS2-Net-Server_v1.5-beta.zip](https://github.com/bonna79/CPS2-Net_MiSTer/raw/main/download/CPS2-Net-Server_v1.5-beta.zip) and extract it on your computer.
-3. In **File Station** open the folder `docker` and create `cps2net-server` inside it.
+2. Download [CPS2-Open-Net-Server_v1.6.zip](https://github.com/bonna79/CPS2-Net_MiSTer/raw/main/download/CPS2-Open-Net-Server_v1.6.zip) and extract it on your computer.
+3. In **File Station** open the folder `docker` and create `cps2opennet-server` inside it.
 4. Upload `docker-compose.yml`, `start.sh` and the folder `bin` to that folder.
 5. Open **Container Manager**, **Project**, **Create**.
-6. As the name enter `cps2net-server`. As the path choose the folder you have just created. When it asks whether to use the existing `docker-compose.yml`, confirm.
+6. As the name enter `cps2opennet-server`. As the path choose the folder you have just created. When it asks whether to use the existing `docker-compose.yml`, confirm.
 7. On the web portal page leave the box **empty** and go on.
 8. Finish the wizard. At the first start the NAS downloads a small system image (busybox).
-9. Check: **Container**, **cps2net-server**, tab **Log**. There must be a line with `ready on UDP 0.0.0.0:7100`.
+9. Check: **Container**, **cps2opennet-server**, tab **Log**. There must be a line with `ready on UDP 0.0.0.0:7100`.
 10. If the DSM firewall is on: **Control Panel**, **Security**, **Firewall**, **Edit Rules**, and allow port **7100 UDP**.
 
 ## 3. Install it on another Linux
 With Docker, in the extracted folder:
 ```
 docker compose up -d
-docker logs cps2net-server
+docker logs cps2opennet-server
 ```
 Without Docker: `sh start.sh`. To use another port: `PORT=7200 sh start.sh`, or change `PORT` in `docker-compose.yml`.
 
@@ -54,7 +54,7 @@ If the WAN address shown in the router differs from the one shown by a "what is 
 To test at home, with both MiSTers on the same network as the NAS, you do not need to open anything.
 
 ## 5. What the players enter
-On the MiSTer: **Scripts**, **cps2net**, **Stanza online** (online room), field **Server**.
+On the MiSTer: **Scripts**, **cps2opennet**, **Stanza online** (online room), field **Server**.
 
 | Where the MiSTer is | What to enter |
 |---|---|
@@ -83,5 +83,6 @@ A new line appears when something changes. The time inside the line is UTC.
 - There are no accounts: whoever knows the address of the server can create rooms. Give it only to the people you choose.
 
 ## 8. Update or remove it
+- **From 1.5:** the 1.5 server also works with 1.6 MiSTers, so there is no need to change it. Only the name is different in 1.6. If you replace it, remove the old one (`cps2net-server`) first: they use the same port.
 - **Update:** stop the project, replace the files, start it again. Matches in progress are lost.
-- **Remove:** delete the project in Container Manager, then the folder `cps2net-server`, and close the port on the router.
+- **Remove:** delete the project in Container Manager, then the folder `cps2opennet-server`, and close the port on the router.

@@ -1,14 +1,14 @@
-# CPS2-Net: server delle stanze, una sola porta (UDP 7100), niente salvato su disco. Room server, one port only, nothing stored on disk
+# CPS2 Open Net: server delle stanze, una sola porta (UDP 7100), niente salvato su disco. Room server, one port only, nothing stored on disk
 services:
-  cps2net-server:
+  cps2opennet-server:
     image: busybox:stable
-    container_name: cps2net-server
+    container_name: cps2opennet-server
     command: ["sh", "/app/start.sh"]
     volumes:
       - ./:/app:ro
     network_mode: host        # il server vede gli indirizzi veri dei giocatori. The server sees the real addresses of the players
     read_only: true
-    tmpfs: ["/run/cps2net:exec,mode=755,size=8m"]
+    tmpfs: ["/run/cps2opennet:exec,mode=755,size=8m"]
     cap_drop: [ALL]
     cap_add: [DAC_OVERRIDE, SETUID, SETGID]      # solo per l avvio, poi gira come nobody. Only to start, then it runs as nobody
     security_opt: ["no-new-privileges:true"]

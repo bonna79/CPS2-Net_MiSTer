@@ -69,7 +69,11 @@ struct HW{
   // the picture that leaves the machine. Out of a net game: the raster of ss_vid must be in step with the core. In a net game: every pixel, line
   // and frame on time, and every frame shown complete and equal to a visible frame of the core, never going back in time
   u64 vclk=0,hclk=0,fclk=0,vbad=0,rbad=0,cbad=0,fbad=0,shown=0,rep=0,black=0,skip=0,maxage=0; u32 lastv=0; bool wasnet=false; int seen=0; int settle=0; Hash oh,chh; int on=0,cn=0,olv=0,clv=0; std::vector<std::pair<u64,u64>> cf; std::vector<u32> shot,opix; long lastidx=-1; FILE*wav=nullptr; bool dump=false; int alast=0; u64 aclk=0,abad=0,na=0;
-  void vid(){
+  // sync pulses at the outer pins over the start and the end of a net game, where the raster changes hands: length of lines and frames, in clk96 cycles
+  u64 jh=0,jv=0; u32 jl=3; bool jon=false; long jhm=0,jvm=0; u64 jt=0,jrel=0; long jlen=0; bool jnet=false;
+  void join(){ bool net=t->p_net; if(net!=jnet){ if(jnet) jrel=clk; jnet=net; } if(!jon||!t->pxl_cen) return; u32 v=t->HS|t->VS<<1; auto mx=[](long&m,long x){ if(labs(x)>labs(m)) m=x; };
+    if(v&1&&!(jl&1)){ if(jh) mx(jhm,(long)(clk-jh)-6144); jh=clk; } if(v&2&&!(jl&2)){ if(jv) mx(jvm,(long)(clk-jv)-1609728); jv=clk; } jl=v; }
+  void vid(){ join();
     bool net=t->p_net; if(net!=wasnet){ wasnet=net; settle=2; vclk=hclk=fclk=0; if(!net) cf.clear(); lastidx=-1; olv=0; lastv=3; aclk=0; seen=0; }
     if(core&&!t->p_hidden&&t->p_cen){ if(t->p_lvbl){ if(!clv){ chh=Hash(); cn=0; } if(t->p_lhbl){ chh.add(t->p_rgb); cn++; } } else if(clv){ if(net&&cn!=86016) cbad++; cf.push_back({chh.h,clk}); } clv=t->p_lvbl; }
     if(!net){ if(t->p_cen&&core){ u32 a=t->p_lhbl<<3|t->p_lvbl<<2|t->p_hs<<1|t->p_vs; if(seen>1&&(!(t->p_ras&16)||(t->p_ras&15)!=a)) rbad++; if(t->p_vs&&!(lastv&1)) seen++; lastv=a; } return; }

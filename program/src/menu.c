@@ -2,14 +2,17 @@
 /* Menu of the match program for the MiSTer's Scripts terminal: keyboard or pad (the MiSTer turns the pad into arrows, Enter = button 1, Esc = button 2, Tab = button 4).
    LAN: finds the other MiSTer by itself, on a router or on one cable between the two. Online: edits online.ini on the screen.
    Room: one creates it, the other enters its code; everything goes through the server of the rooms, which hides the addresses of the players (server/hub.go).
-   usage: cps2menu <cps2net folder> <core file> <file for the LAN settings>     exit: 10 play LAN or room, 11 play online, 12 test alone, 0 leave */
+   usage: cps2menu <cps2opennet folder> <core file> <file for the LAN settings>     exit: 10 play LAN or room, 11 play online, 12 test alone, 0 leave */
 #define _GNU_SOURCE
 #include "crypto.h"
+#include "logo.h"
 #include <arpa/inet.h>
 #include <ctype.h>
 #include <dirent.h>
 #include <errno.h>
 #include <fcntl.h>
+#include <linux/fb.h>
+#include <linux/vt.h>
 #include <net/if.h>
 #include <net/if_arp.h>
 #include <poll.h>
@@ -21,9 +24,11 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/ioctl.h>
+#include <sys/mman.h>
 #include <sys/random.h>
 #include <sys/socket.h>
 #include <sys/stat.h>
+#include <sys/sysmacros.h>
 #include <termios.h>
 #include <time.h>
 #include <unistd.h>
@@ -59,13 +64,56 @@ static void at(int row, const char *col, const char *f, ...) {
 #define TIT "\033[1;33;44m"
 #define ERR "\033[1;37;41m"
 #define OKC "\033[1;32;44m"
+/* The logo is a real picture: it goes straight into the frame buffer under the Linux console, above the text. Over SSH, or where there is no room, only the text.
+   Returns how many rows of the terminal it needs, 0 = no logo; with draw it also paints it in the first y_rows rows */
+static int logo(int rows, int y_rows, int draw) {
+    struct stat st; struct vt_stat v; struct fb_var_screeninfo i; struct fb_fix_screeninfo x;
+    if (fstat(1, &st) || !S_ISCHR(st.st_mode) || major(st.st_rdev) != 4 || ioctl(1, VT_GETSTATE, &v) || v.v_active != minor(st.st_rdev)) return 0;      /* not on the screen now */
+    int fd = open("/dev/fb0", O_RDWR | O_CLOEXEC); if (fd < 0) return 0;
+    int need = 0; uint8_t *l = 0; uint32_t *sum = 0;
+    if (ioctl(fd, FBIOGET_VSCREENINFO, &i) || ioctl(fd, FBIOGET_FSCREENINFO, &x) || i.bits_per_pixel != 32 || rows < 1 || i.yres < 200 || i.xres < 320) goto out;
+    int ch = i.yres / rows, flat = i.yres < 300 && i.xres > 2 * i.yres;                   /* 640x240 on a CRT: every dot is twice as tall as it is wide */
+    int w = flat ? i.xres * 7 / 10 : i.xres * 46 / 100, h = (int64_t)w * LOGO_H / LOGO_W / (flat ? 2 : 1); need = h / ch + 2;
+    if (!draw) goto out;
+    int room = y_rows * ch; if (room < h) { need = 0; goto out; }
+    int x0 = (i.xres - w) / 2, y0 = (room - h) * 2 / 5; l = malloc(w * 4); sum = calloc(w * 3, sizeof *sum); if (!l || !sum) goto out;
+    static const uint8_t C[3][3] = {{0, 0, 0}, {12, 13, 198}, {241, 240, 0}}; static uint8_t row[LOGO_W]; const unsigned char *p = LOGO; int ys = -1;
+    for (int y = 0; y < h; y++) {                          /* every dot of the screen is the average of the dots of the logo that it covers */
+        int a = (int64_t)y * LOGO_H / h, b = (int64_t)(y + 1) * LOGO_H / h, n = b - a; memset(sum, 0, w * 3 * sizeof *sum);
+        for (; ys < b - 1;) {
+            ys++; if (*p == 255) p++; else for (int k = *p++, q = 0; k; k--, p += 2) { int len = (p[0] & 63) << 8 | p[1]; memset(row + q, p[0] >> 6, len); q += len; }
+            if (ys >= a) for (int c = 0; c < w; c++) for (int q = (int64_t)c * LOGO_W / w, e = (int64_t)(c + 1) * LOGO_W / w; q < e; q++) sum[c * 3 + row[q]]++;
+        }
+        off_t at = (off_t)(y0 + y + i.yoffset) * x.line_length + (x0 + i.xoffset) * 4; if (pread(fd, l, w * 4, at) != w * 4) break;
+        for (int c = 0; c < w; c++) {
+            uint32_t d; memcpy(&d, l + c * 4, 4); int off[3] = {i.red.offset, i.green.offset, i.blue.offset}; uint32_t *s = sum + c * 3, t = s[0] + s[1] + s[2], o = 0; if (!t || !n) continue;
+            for (int k = 0; k < 3; k++) o |= ((d >> off[k] & 255) * s[0] + C[1][k] * s[1] + C[2][k] * s[2]) / t << off[k];
+            memcpy(l + c * 4, &o, 4);
+        }
+        if (pwrite(fd, l, w * 4, at) != w * 4) break;
+    }
+out: free(l); free(sum); close(fd); return need;
+}
 static void page(const char *title) {
-    struct winsize w = {0}; ioctl(1, TIOCGWINSZ, &w); if (!w.ws_col) { w.ws_col = 80; w.ws_row = 24; }
-    X0 = w.ws_col > 38 ? (w.ws_col - 38) / 2 + 1 : 1; Y0 = w.ws_row > 14 ? (w.ws_row - 14) / 2 + 1 : 1;
-    printf(BG "\033[2J\033[?25l"); at(0, TIT, "CPS2 NET"); at(1, DIM, "%s", title);
+    static int cols, rows; struct winsize w = {0}; ioctl(1, TIOCGWINSZ, &w); if (!w.ws_col) { w.ws_col = 80; w.ws_row = 24; }
+    if (w.ws_col != cols || w.ws_row != rows) {            /* the first time; afterwards only the text changes, or the logo would flicker at every key */
+        cols = w.ws_col; rows = w.ws_row; X0 = cols > 38 ? (cols - 38) / 2 + 1 : 1; Y0 = rows > 14 ? (rows - 14) / 2 + 1 : 1;
+        int need = logo(rows, 0, 0); if (need && need > Y0 - 1) { if (need + 14 <= rows) Y0 = need + 1; else need = 0; }
+        printf(BG "\033[2J\033[?25l"); fflush(stdout); if (need) logo(rows, Y0 - 1, 1);
+    } else for (int i = 0; i < 14; i++) at(i, TXT, "");
+    at(0, TIT, "CPS2 OPEN NET"); at(1, DIM, "%s", title);
 }
 
 static char dir[200], core[300], lan_file[200], err[60];
+/* games: giochi.txt has one line for each, MAME name|name in the menu|ROM file|seconds|1 = tried on real MiSTers|MRA. The choice is kept in gioco.txt, which the scripts read */
+static struct { char id[16], name[26], rom[24]; int tried; } games[40]; static int ngames, game;
+static void games_read(void) {
+    char p[300], l[400], now[16] = ""; snprintf(p, sizeof p, "%s/gioco.txt", dir); FILE *f = fopen(p, "r"); if (f) { if (fscanf(f, "%15s", now) != 1) now[0] = 0; fclose(f); }
+    snprintf(p, sizeof p, "%s/giochi.txt", dir); f = fopen(p, "r"); ngames = game = 0; if (!f) return;
+    while (ngames < 40 && fgets(l, sizeof l, f)) if (*l != ';' && sscanf(l, "%15[^|]|%25[^|]|%23[^|]|%*d|%d|", games[ngames].id, games[ngames].name, games[ngames].rom, &games[ngames].tried) == 4) { if (!strcmp(now, games[ngames].id)) game = ngames; ngames++; }
+    fclose(f);
+}
+static int game_write(void) { char p[300]; snprintf(p, sizeof p, "%s/gioco.txt", dir); FILE *f = fopen(p, "w"); if (!f) return -1; fprintf(f, "%s\n", games[game].id); int bad = fflush(f) || fsync(fileno(f)); return fclose(f) || bad ? -1 : 0; }
 typedef struct { char player[4], ip[20], port[8], word[72]; } conf;
 static void conf_read(conf *c) {
     memset(c, 0, sizeof *c); strcpy(c->player, "1"); strcpy(c->port, "7000"); char p[300], l[300]; snprintf(p, sizeof p, "%s/online.ini", dir); FILE *f = fopen(p, "r"); if (!f) return;
@@ -84,7 +132,7 @@ static void conf_read(conf *c) {
 }
 static int conf_write(const conf *c, const char *path, const char *extra) {
     char t[320]; snprintf(t, sizeof t, "%s.tmp", path); mode_t m = umask(077); FILE *f = fopen(t, "w"); umask(m); if (!f) return -1;
-    fprintf(f, "; scritto dal menu CPS2 NET. GIOCATORE: uno dei due mette 1 e l altro 2. PAROLA: uguale per tutti e due\r\nGIOCATORE=%s\r\nIP_AMICO=%s\r\nPORTA=%s\r\nPAROLA=%s\r\n%s", c->player, c->ip, c->port, c->word, extra);
+    fprintf(f, "; scritto dal menu CPS2 OPEN NET. GIOCATORE: uno dei due mette 1 e l altro 2. PAROLA: uguale per tutti e due\r\nGIOCATORE=%s\r\nIP_AMICO=%s\r\nPORTA=%s\r\nPAROLA=%s\r\n%s", c->player, c->ip, c->port, c->word, extra);
     int bad = fflush(f) || fsync(fileno(f)); bad |= fclose(f); return bad || rename(t, path) ? -1 : 0;
 }
 static const char *conf_bad(const conf *c) {
@@ -133,18 +181,18 @@ static void mac_own(uint8_t m[6], int fresh) {                  /* chosen once a
     m[0] = 2; m[1] = 0xC5; f = fopen(p, "w"); if (f) { fprintf(f, "%02x:%02x:%02x:%02x:%02x:%02x\n", m[0], m[1], m[2], m[3], m[4], m[5]); fclose(f); }
 }
 
-typedef struct { char magic[8]; uint8_t id[8], target[8], nonce[16], files[8], mac[6], paired, direct, heard, pad[7]; } hello;
+typedef struct { char magic[8]; uint8_t id[8], target[8], nonce[16], files[8], mac[6], paired, direct, heard, game[4], pad[3]; } hello;
 typedef struct { hello h; int64_t seen; } mister;
-static int files_id(uint8_t out[8]) {      /* both must have the same program and the same core */
-    static uint8_t b[1 << 16]; uint8_t h[32]; sha256_t s; sha256_init(&s); char p[300]; snprintf(p, sizeof p, "%s/cps2net", dir); const char *q[2] = {p, core};
+static int files_id(uint8_t out[8], uint8_t gid[4]) {      /* both must have the same program and the same core */
+    static uint8_t b[1 << 16]; uint8_t h[32]; sha256_t s; sha256_init(&s); char p[300]; snprintf(p, sizeof p, "%s/cps2opennet", dir); const char *q[2] = {p, core};
     for (int i = 0; i < 2; i++) { FILE *f = fopen(q[i], "r"); if (!f) return -1; size_t n; while ((n = fread(b, 1, sizeof b, f)) > 0) sha256_add(&s, b, n); fclose(f); }
-    sha256_end(&s, h); memcpy(out, h, 8); return 0;
+    sha256_end(&s, h); memcpy(out, h, 8); sha256(games[game].id, strlen(games[game].id), h); memcpy(gid, h, 4); return 0;
 }
 static int lan(void) {
-    page("Partita in LAN"); at(12, DIM, "Esc o tasto 2: indietro");
-    hello me = {0}; static mister m[8]; memset(m, 0, sizeof m); memcpy(me.magic, "CPS2LAN2", 8); uint8_t none[8] = {0};
-    if (getrandom(me.id, 8, 0) != 8 || getrandom(me.nonce, 16, 0) != 16 || files_id(me.files)) { snprintf(err, sizeof err, "Mancano dei file: ricopia il pacchetto"); return 0; }
-    char ip[24], name[IFNAMSIZ] = "", home[16]; int link, s = -1, other_files = 0, heard = 0; int64_t settle = 0, talk = 0, hold = 0; snprintf(ip, sizeof ip, "198.18.%d.%d", me.id[0], me.id[1] % 254 + 1);
+    page("Partita in LAN"); at(2, DIM, "%s", games[game].name); at(12, DIM, "Esc o tasto 2: indietro");
+    hello me = {0}; static mister m[8]; memset(m, 0, sizeof m); memcpy(me.magic, "CPS2LAN3", 8); uint8_t none[8] = {0};
+    if (getrandom(me.id, 8, 0) != 8 || getrandom(me.nonce, 16, 0) != 16 || files_id(me.files, me.game)) { snprintf(err, sizeof err, "Mancano dei file: ricopia il pacchetto"); return 0; }
+    char ip[24], name[IFNAMSIZ] = "", home[16]; int link, s = -1, other_files = 0, heard = 0; int64_t other_game = 0, settle = 0, talk = 0, hold = 0; snprintf(ip, sizeof ip, "198.18.%d.%d", me.id[0], me.id[1] % 254 + 1);
     at(3, TXT, "Apri questa stessa voce"); at(4, TXT, "anche sull'altro MiSTer."); int64_t next = 0, paired_at = 0, done_at = 0; int spin = 0; mister *p = 0; fflush(stdout);
     for (;;) {
         int k = key(50); if (k == K_ESC && !paired_at) { if (s >= 0) close(s); return 0; }
@@ -169,7 +217,7 @@ static int lan(void) {
                     char q[24]; snprintf(q, sizeof q, "198.18.%d.%d", p->h.id[0], p->h.id[1] % 254 + 1); inet_pton(AF_INET, q, &a.sin_addr);
                     for (me.direct = 1; me.direct < 3; me.direct++) if (sendto(s, &me, sizeof me, 0, (void *)&a, sizeof a) < 0) {}
                 }
-                if (!paired_at) { if (!link && t < settle) at(6, OKC, "Preparo la rete %c", "|/-\\"[spin++ & 3]); else if (!link) at(6, ERR, "Il cavo di rete non e' collegato"); else if (talk) at(6, OKC, "Trovato, provo la linea %c", "|/-\\"[spin++ & 3]); else at(6, OKC, "Cerco l'altro MiSTer %c", "|/-\\"[spin++ & 3]); if (other_files) { at(8, ERR, "Trovato, ma ha file diversi:"); at(9, ERR, "copia lo stesso pacchetto su entrambi"); } }
+                if (!paired_at) { if (!link && t < settle) at(6, OKC, "Preparo la rete %c", "|/-\\"[spin++ & 3]); else if (!link) at(6, ERR, "Il cavo di rete non e' collegato"); else if (talk) at(6, OKC, "Trovato, provo la linea %c", "|/-\\"[spin++ & 3]); else at(6, OKC, "Cerco l'altro MiSTer %c", "|/-\\"[spin++ & 3]); if (other_files) { at(8, ERR, "Trovato, ma ha file diversi:"); at(9, ERR, "copia lo stesso pacchetto su entrambi"); } else if (other_game) { int on = t - other_game < 2000; at(8, on ? ERR : TXT, "%s", on ? "L'altro MiSTer ha scelto" : ""); at(9, on ? ERR : TXT, "%s", on ? "un altro gioco" : ""); if (!on) other_game = 0; } }
             }
         }
         hello h; ssize_t n;
@@ -177,6 +225,7 @@ static int lan(void) {
             if (n >= 8 && !memcmp(h.magic, "CPS2LAN", 7) && h.magic[7] != me.magic[7]) { other_files = 1; continue; }
             if (n != sizeof h || memcmp(h.magic, me.magic, 8) || !memcmp(h.id, me.id, 8) || !memcmp(h.id, none, 8)) continue;
             if (memcmp(h.files, me.files, 8)) { other_files = 1; continue; }
+            if (memcmp(h.game, me.game, 4)) { other_game = t; continue; }
             mister *q = 0; for (int i = 0; i < 8; i++) if (m[i].seen && !memcmp(m[i].h.id, h.id, 8)) q = &m[i];
             for (int i = 0; i < 8 && !q; i++) if (!m[i].seen || t - m[i].seen > 3000) if (&m[i] != p) q = &m[i];
             if (q) { if (h.direct == 2 && !memcmp(h.target, me.id, 8) && q == p) heard++; q->h = h; q->seen = t; }
@@ -287,9 +336,10 @@ static int server_parse(const char *v, struct sockaddr_in *a) {
     a->sin_port = htons(port); return 0;
 }
 static int room(const char *server, const char *typed, char *msg, size_t mlen) {       /* typed: 0 creates a room */
-    struct sockaddr_in to; server_parse(server, &to); page(typed ? "Entra in una stanza" : "Crea una stanza"); at(6, OKC, "Un momento"); fflush(stdout);
+    struct sockaddr_in to; server_parse(server, &to); page(typed ? "Entra in una stanza" : "Crea una stanza"); at(2, DIM, "%s", games[game].name); at(6, OKC, "Un momento"); fflush(stdout);
     room_ask q = {0}; memcpy(q.magic, "CPS2ROOM", 8); q.version = 1; q.op = typed ? OP_JOIN : OP_CREATE; char code[9] = ""; uint8_t secret[32], rnd[8];
-    if (files_id(q.files)) { snprintf(msg, mlen, "Mancano dei file: ricopia il pacchetto"); return 0; }
+    uint8_t gid[4]; if (files_id(q.files, gid)) { snprintf(msg, mlen, "Mancano dei file: ricopia il pacchetto"); return 0; }
+    for (int i = 0; i < 4; i++) q.files[i] ^= gid[i];            /* the server compares one number: same files and same game */
     if (getrandom(q.client, 8, 0) != 8) return 0;
     int s = socket(AF_INET, SOCK_DGRAM | SOCK_NONBLOCK | SOCK_CLOEXEC, 0); struct sockaddr_in me = {0}; me.sin_family = AF_INET; me.sin_port = htons(7000);      /* the port of the match: the router at home keeps the same way open */
     if (bind(s, (void *)&me, sizeof me)) { me.sin_port = 0; if (bind(s, (void *)&me, sizeof me)) {} }
@@ -310,7 +360,7 @@ static int room(const char *server, const char *typed, char *msg, size_t mlen) {
             else if (state == ST_NOROOM) at(6, TXT, "Cerco la stanza %.4s-%.4s %c", code, code + 4, w);
             else if (state <= ST_COOKIE) at(6, OKC, "Mi collego al server %c", w);
             if (best) at(10, DIM, "Ping con il server: %u ms", best);
-            if (other_files) { at(8, ERR, "Il tuo amico ha file diversi:"); at(9, ERR, "serve lo stesso pacchetto"); }
+            if (other_files) { at(8, ERR, "Il tuo amico ha scelto un altro"); at(9, ERR, "gioco, o ha file diversi"); }
             fflush(stdout);
         }
         ssize_t n = recv(s, &a, sizeof a, 0);
@@ -321,7 +371,7 @@ static int room(const char *server, const char *typed, char *msg, size_t mlen) {
             if (state == ST_TAKEN) { fresh = 1; next = 0; continue; }
             if (state == ST_VERSION) { snprintf(msg, mlen, "Versione diversa dal server"); break; }
             if (state == ST_FULL) { snprintf(msg, mlen, "La stanza e' gia' piena"); break; }
-            if (state == ST_FILES) { snprintf(msg, mlen, "File diversi: serve lo stesso zip"); break; }
+            if (state == ST_FILES) { snprintf(msg, mlen, "L'altro ha un altro gioco o file"); break; }
             if (state == ST_BUSY) { snprintf(msg, mlen, "Server pieno, riprova fra poco"); break; }
             if (state == ST_PAIRED) { between = a.rtt[0] | a.rtt[1] << 8; if (!paired) { paired = t; at(3, TXT, ""); at(4, TXT, ""); at(8, TXT, ""); at(9, TXT, ""); at(10, TXT, ""); at(12, TXT, ""); next = 0; } if (between || t - paired > 1500) { res = 10; break; } }
             continue;
@@ -355,20 +405,31 @@ static int rooms(void) {
         }
     }
 }
+/* cps2menu pronto: 0 if the core of CPS2 Open Net has written its mailbox (core_mbox.c) in the DDR3, so the game has been loaded */
+static int ready(void) {
+    const char *dev = getenv("CPSNET_DDR_DEV"), *base = getenv("CPSNET_DDR_BASE"); int f = open(dev ? dev : "/dev/mem", O_RDONLY | O_SYNC); if (f < 0) { perror("ddr3"); return 2; }
+    volatile uint32_t *h = mmap(0, 4096, PROT_READ, MAP_SHARED, f, base ? (off_t)strtoull(base, 0, 0) : 0x3E000000); if (h == MAP_FAILED) { perror("mmap"); return 2; }
+    for (int i = 0; i < 200; i++) { if (h[0] == 0x4E535043 && h[1] == 1) return 0; usleep(10000); }
+    return 1;
+}
 int main(int argc, char **argv) {
+    if (argc == 2 && !strcmp(argv[1], "pronto")) return ready();
     if (argc != 4) { fprintf(stderr, "usage: cps2menu <folder> <core file> <LAN settings file>\n"); return 2; }
     snprintf(dir, sizeof dir, "%s", argv[1]); snprintf(core, sizeof core, "%s", argv[2]); snprintf(lan_file, sizeof lan_file, "%s", argv[3]);
     if (tcgetattr(0, &old)) { fprintf(stderr, "serve un terminale\n"); return 2; }
     struct termios t = old; cfmakeraw(&t); t.c_oflag |= OPOST; tcsetattr(0, TCSANOW, &t); raw = 1; signal(SIGTERM, on_sig); signal(SIGHUP, on_sig); signal(SIGINT, on_sig);
     if (sysconf(_SC_NPROCESSORS_CONF) == 2) { cpu_set_t cs; CPU_ZERO(&cs); CPU_SET(0, &cs); sched_setaffinity(0, sizeof cs, &cs); }     /* CPU 1 is busy with Main_MiSTer */
-    static const char *I[] = {"Gioca in LAN", "Stanza online", "Online con IP", "Prova da solo", "Esci"}, *H[] = {"Trova da solo l'altro MiSTer", "Con un codice, IP nascosto", "Diretto, senza server", "Controlla video e audio", ""}; int sel = 0, r = 0;
+    static const char *I[] = {"", "Gioca in LAN", "Stanza online", "Online con IP", "Prova da solo", "Esci"}, *H[] = {"", "Trova da solo l'altro MiSTer", "Con un codice, IP nascosto", "Diretto, senza server", "Controlla video e audio", ""}; int sel = 1, r = 0;
+    games_read(); if (!ngames) { tty_off(); fprintf(stderr, "manca giochi.txt: ricopia il pacchetto\n"); return 2; }
     for (;;) {
-        page("Super Street Fighter II X"); for (int i = 0; i < 5; i++) at(3 + i, sel == i ? SEL : TXT, " %s", I[i]);
-        at(9, DIM, "%s", H[sel]); if (err[0]) at(10, ERR, "%s", err);
-        at(12, DIM, "Frecce o pad, Invio o tasto 1"); fflush(stdout);
+        page(""); at(2, sel == 0 ? SEL : TXT, " Gioco < %s >", games[game].name); for (int i = 1; i < 6; i++) at(3 + i, sel == i ? SEL : TXT, " %s", I[i]);
+        if (sel) at(10, DIM, "%s", H[sel]); else at(10, DIM, "ROM: %s e qsound.zip", games[game].rom);
+        if (err[0]) at(11, ERR, "%s", err); else if (!games[game].tried) at(11, TIT, "In prova: mai giocato in rete");
+        at(12, DIM, sel ? "Frecce o pad, Invio o tasto 1" : "Sinistra e destra: cambia gioco"); fflush(stdout);
         int k = key(60000); if (k == K_NONE) continue;
-        err[0] = 0; if (k == K_UP) sel = (sel + 4) % 5; else if (k == K_DOWN) sel = (sel + 1) % 5; else if (k == K_ESC) break;
-        else if (k == K_ENTER) { r = sel == 0 ? lan() : sel == 1 ? rooms() : sel == 2 ? online() : sel == 3 ? 12 : 0; if (r || sel == 4) break; }
+        err[0] = 0; if (k == K_UP) sel = (sel + 5) % 6; else if (k == K_DOWN) sel = (sel + 1) % 6; else if (k == K_ESC) break;
+        else if (sel == 0 && (k == K_LEFT || k == K_RIGHT || k == K_ENTER)) { game = (game + (k == K_LEFT ? ngames - 1 : 1)) % ngames; if (game_write()) snprintf(err, sizeof err, "Non riesco a salvare la scelta"); }
+        else if (k == K_ENTER) { r = sel == 1 ? lan() : sel == 2 ? rooms() : sel == 3 ? online() : sel == 4 ? 12 : 0; if (r || sel == 5) break; }
     }
     if (r == 10) sleep(1);
     tty_off(); return r;

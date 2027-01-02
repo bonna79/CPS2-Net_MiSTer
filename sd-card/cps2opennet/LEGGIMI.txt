@@ -1,0 +1,64 @@
+CPS2 Open Net 1.6 per MiSTer
+Cosa e' provato: la partita in LAN e le stanze online sono provate su due MiSTer veri nella stessa casa, la partita fra due case solo in simulazione. Tutti e 12 i giochi hanno fatto almeno una partita in LAN sui MiSTer veri.
+Guida completa: docs/GUIDA_IT.md nel repository CPS2-Net_MiSTer
+
+COSA SERVE A TUTTI E DUE
+- Un MiSTer con DE10-Nano e modulo SDRAM (vedi GIOCHI), collegato alla rete con il cavo.
+- Le proprie ROM (non sono nel pacchetto): qsound.zip e lo zip del gioco (vedi GIOCHI), in /media/fat/games/mame
+- Questo stesso pacchetto: core e programma devono essere identici.
+
+INSTALLAZIONE
+Copia le cartelle del pacchetto nella scheda SD, in /media/fat, unendole a quelle che ci sono gia'. Il core CPS2 normale non viene toccato.
+Se aggiorni dalla 1.0 o dalla 1.5: i file hanno cambiato nome. Spegni e riaccendi il MiSTer, apri una volta il menu nuovo, che riprende da solo le tue impostazioni, poi puoi cancellare i file vecchi: Scripts/cps2net.sh, _Arcade/CPS2 rollback test - SSF2X.mra, _Arcade/cores/jtcps2net.rbf e la cartella cps2net. Aggiornate tutti e due: una 1.6 non gioca con una 1.5.
+
+COME SI USA
+Menu principale, Scripts, cps2opennet. Si usa con la tastiera o con il pad: frecce per muoversi, Invio o tasto 1 per scegliere, Esc o tasto 2 per tornare indietro.
+
+GIOCHI (novita' della 1.6)
+La prima riga del menu e' Gioco: sali con la freccia e cambialo con sinistra e destra. La scelta resta salvata in cps2opennet/gioco.txt. Tutti e due scelgono lo stesso gioco: se sono diversi il menu lo dice e la partita non parte.
+Bastano 32 MB di SDRAM:
+- Super Street Fighter II X e Super Street Fighter II Turbo: ssf2t.zip (versione unita)
+- Super Street Fighter II: ssf2.zip
+- Street Fighter Alpha: sfa.zip
+- Street Fighter Alpha 2: sfa2.zip
+- Street Fighter Zero 2 Alpha: sfz2al.zip
+Serve un modulo SDRAM da 64 o 128 MB:
+- Street Fighter Alpha 3: sfa3.zip
+- Hyper Street Fighter II: hsf2.zip
+- Vampire Savior: vsav.zip
+- X-Men vs. Street Fighter: xmvsf.zip
+- Marvel vs. Capcom: mvsc.zip
+- Marvel Super Heroes vs. Street Fighter: mshvsf.zip
+Con un gioco nuovo fai prima "Prova da solo".
+
+GIOCA IN LAN
+Collega i due MiSTer allo stesso router con il cavo di rete. Il cavo diretto fra i due, senza router, non e' ancora stato provato sui MiSTer veri. Apri "Gioca in LAN" su tutti e due: si trovano da soli, si dividono i ruoli e il gioco parte. Non c'e' niente da scrivere.
+Ogni MiSTer riceve un indirizzo in piu' (198.18.x.x), usato solo per la partita: sparisce quando lo riavvii.
+Di base tutti i MiSTer usano lo stesso indirizzo MAC (02:03:04:05:06:07) e due uguali sulla stessa rete si disturbano: se succede, il menu ne cambia uno fino al riavvio. Per sistemarlo per sempre, su uno solo dei due: in /media/fat/linux/u-boot.txt cambia le ultime due cifre della riga ethaddr=, oppure, se la riga non c'e', aggiungi ethaddr=02:03:04:05:06:08. Poi riavvia.
+La chiave della partita passa in chiaro sulla rete di casa: va bene in casa, non su una rete con estranei.
+
+STANZA ONLINE (dalla 1.5)
+Serve un server delle stanze: lo tiene uno del gruppo (docs/GUIDA_SERVER_IT.md nel repository). Scrivi il suo indirizzo alla voce Server, per esempio 203.0.113.20:7100. Resta salvato in cps2opennet/server.ini.
+Uno sceglie "Crea una stanza" e dice il codice di 8 caratteri all'altro, che sceglie "Entra con un codice". Chi crea la stanza e' il giocatore 1. Il codice vale per una sola partita.
+I giocatori non aprono porte sul router e non ricevono l'IP l'uno dell'altro. Chi gestisce il server puo' vederli tutti e due.
+
+ONLINE CON IP (diretto, senza server)
+Compila i dati a video, poi "Salva e gioca". Restano salvati in cps2opennet/online.ini.
+- Giocatore: uno dei due mette 1, l'altro 2.
+- IP amico: l'indirizzo IP pubblico dell'altro.
+- Porta UDP: la stessa per tutti e due. Almeno uno dei due la apre sul proprio router verso il suo MiSTer.
+- Parola: uguale per tutti e due, almeno 8 caratteri.
+Con il pad: tasto 1 per modificare una voce, su e giu' cambiano il carattere, destra passa al successivo, tasto 4 cancella.
+
+PROVA DA SOLO
+Il gioco parte. Inserisci subito un gettone e comincia un incontro: dopo 45-60 secondi, secondo il gioco, per un minuto, il gioco torna indietro di 3 frame ogni mezzo secondo. Risultato in cps2opennet/risultato.txt
+
+DURANTE LA PARTITA
+Il gioco parte; dopo 45-60 secondi, secondo il gioco, l'immagine si ferma e compaiono gli avvisi: IN ATTESA (al massimo 10 minuti), COLLEGATI, SINCRONIZZATI con 3, 2, 1. Metti il gettone solo dopo il conto alla rovescia. Se cade la linea o l'altro esce, compare un avviso. Ognuno usa i comandi del giocatore 1 del proprio MiSTer, gettone e Start compresi. Non aprire l'OSD durante la partita.
+Per finire torna al menu di uno dei due. Dopo una decina di secondi il risultato e' in cps2opennet/risultato_online.txt su tutti e due.
+
+Non mostrare a nessuno online.ini e server.ini: contengono la parola, l'indirizzo del tuo amico e quello del server.
+
+PER TOGLIERE TUTTO cancella: cartella _Arcade/_CPS2 Open Net, _Arcade/cores/jtcps2opennet.rbf, Scripts/cps2opennet.sh, cartella cps2opennet
+
+Core basato su jtcores di Jotego, GPL-3. Non e' fatto ne' seguito da lui. Sorgenti: repository CPS2-Net_MiSTer.

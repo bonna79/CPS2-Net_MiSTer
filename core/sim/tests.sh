@@ -9,6 +9,7 @@ E="LAT=30 DEPTH=1"                      t roll1       ./hw roll $ROM $S $REF
 E="LAT=45 BUSY=0.2 DEPTH=2 SEED=9"      t roll2       ./hw roll $ROM $S $REF
 E="LAT=100 BUSY=0.5 GAP=0.3 FR=1 DEPTH=7 SEED=21" t roll7 ./hw roll $ROM $S $REF 21
 E="LAT=30 SEED=3"                       t free        ./hw free $ROM $S $REF
+for h in 0.13 0.5 0.93; do E="LAT=30 HOLD=$h" t join_$h ./hw free $ROM $S $REF 3; done   # end of a net game at other points of the raster
 E="LAT=30"                              t errors      ./hw errors $ROM $S $REF
 E="LAT=30"                              t budget      ./hw budget $ROM $S $REF
 E="LAT=50 BUSY=0.3 GAP=0.1 FR=1"         t abort       ./hw abort $ROM $S $REF 16

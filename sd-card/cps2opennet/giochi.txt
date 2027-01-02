@@ -1,0 +1,13 @@
+; giochi di CPS2 Open Net: nome MAME | nome nel menu | file ROM | secondi prima della partita | 1 = provato su MiSTer veri | file MRA
+ssf2xj|Super Street Fighter II X|ssf2t.zip|45|1|_CPS2 Open Net/Super Street Fighter II X (Japan 940311).mra
+ssf2|Super Street Fighter II|ssf2.zip|45|1|_CPS2 Open Net/Super Street Fighter II The New Challengers (World 931005).mra
+ssf2t|Super Street Fighter II T|ssf2t.zip|45|1|_CPS2 Open Net/Super Street Fighter II Turbo (World 940223).mra
+sfa|Street Fighter Alpha|sfa.zip|45|1|_CPS2 Open Net/Street Fighter Alpha (Europe 950727).mra
+sfa2|Street Fighter Alpha 2|sfa2.zip|50|1|_CPS2 Open Net/Street Fighter Alpha 2 (Europe 960229).mra
+sfz2al|Street Fighter Zero 2 Al.|sfz2al.zip|50|1|_CPS2 Open Net/Street Fighter Zero 2 Alpha (Asia 960826).mra
+sfa3|Street Fighter Alpha 3|sfa3.zip|60|1|_CPS2 Open Net/Street Fighter Alpha 3 (Europe 980904).mra
+hsf2|Hyper Street Fighter II|hsf2.zip|60|1|_CPS2 Open Net/Hyper Street Fighter II The Anniversary Edition (USA 040202).mra
+vsav|Vampire Savior|vsav.zip|60|1|_CPS2 Open Net/Vampire Savior The Lord of Vampire (Europe 970519).mra
+xmvsf|X-Men vs Street Fighter|xmvsf.zip|60|1|_CPS2 Open Net/X-Men Vs. Street Fighter (Europe 961004).mra
+mvsc|Marvel vs Capcom|mvsc.zip|60|1|_CPS2 Open Net/Marvel Vs. Capcom Clash of Super Heroes (Europe 980123).mra
+mshvsf|Marvel SH vs St. Fighter|mshvsf.zip|60|1|_CPS2 Open Net/Marvel Super Heroes Vs. Street Fighter (Europe 970625).mra

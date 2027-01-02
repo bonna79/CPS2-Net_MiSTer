@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """apply.py <jtcores tree> <folder with core_ss.v and ss_map.vh> : puts the save engine in the MiSTer build of cores/cps2.
  Every edit must match exactly once, so it stops if the tree is not the expected commit."""
-import sys,os,shutil,re
+import sys,os,shutil,re,subprocess,hashlib
 T,G=sys.argv[1:3]; here=os.path.dirname(os.path.abspath(__file__)); R=here+'/../rtl/'; D=T+'/cores/cps2/hdl'
 for f in('ss_mem.v','ss_engine.v','ss_top.v','ss_ddrarb.v','ss_vid.v','ss_aud.v'): shutil.copy(R+f,D)
 for f in('core_ss.v','ss_map.vh'): shutil.copy(G+'/'+f,D)
@@ -54,5 +54,8 @@ edit('modules/jtframe/hdl/jtframe_reset.v',[('    output  reg game_rst,\n','    
 edit(M+'jtframe_mister.sv',[('    output          game_rst,\n','    output          game_rst,\n    output          game_rst_d,\n'),('    .game_rst       ( game_rst        ),\n','    .game_rst       ( game_rst        ),\n    .game_rst_d     ( game_rst_d      ),\n')])
 edit(M+'jtframe_emu.sv',[('wire game_rst, game_service','wire game_rst, game_rst_d, game_service'),('    .game_rst       ( game_rst       ),\n','    .game_rst       ( game_rst       ),\n    .game_rst_d     ( game_rst_d     ),\n')])
 edit('cores/cps2/cfg/files.yaml',[('cps2:\n','cps2:\n  - get:\n    - core_ss.v\n    - ss_mem.v\n    - ss_engine.v\n    - ss_top.v\n    - ss_ddrarb.v\n    - ss_vid.v\n    - ss_aud.v\n')])
+p=T+'/'+M+'sys/f2sdram_safe_terminator.sv'; assert hashlib.md5(open(p,'rb').read()).hexdigest()=='7f4bb6cb5987073fe44f5ecf0f6a1d8d','f2sdram_safe_terminator.sv is another version'
+shutil.copy(R+'f2sdram_safe_terminator.sv',p)                                # a reset in the middle of a write burst left the DDR3 port dead until the power went off
+subprocess.run([sys.executable,'-I',here+'/dwnld.py',T+'/'+M+'jtframe_mister_dwnld.v'],check=True)
 open(T+'/modules/jtframe/target/mister/syn/sdram_clk96.sdc','a').write('\n'+open(G+'/ss_core.sdc').read()+open(here+'/fit_margin.sdc').read())
 print('applied')

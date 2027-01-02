@@ -118,9 +118,9 @@ always @(posedge clk) begin
     if( show ) begin hv <= {c_lhbl,c_lvbl,c_hs,c_vs,c_r,c_g,c_b}; ha <= {c_l,c_rr}; end
 end
 // in a net game picture and sound come from ss_vid and ss_aud, that never stop; otherwise from the core, with no delay
-wire        n_cen, n_cen2, n_lhbl, n_lvbl, n_hs, n_vs, n_smp; wire [23:0] n_rgb; wire [15:0] n_l, n_r;
+wire        al, n_cen, n_cen2, n_lhbl, n_lvbl, n_hs, n_vs, n_smp; wire [23:0] n_rgb; wire [15:0] n_l, n_r;
 ss_vid u_vid( .clk(clk), .net(net), .off(eng_rst | g_rst), .core_cen(c_cen & vis), .core_cap(c_cen & show), .lhbl(c_lhbl), .lvbl(c_lvbl), .hs(c_hs), .vs(c_vs), .rgb({c_r,c_g,c_b}),
-    .cen(n_cen), .cen2(n_cen2), .o_lhbl(n_lhbl), .o_lvbl(n_lvbl), .o_hs(n_hs), .o_vs(n_vs), .o_rgb(n_rgb),
+    .cen(n_cen), .cen2(n_cen2), .al(al), .o_lhbl(n_lhbl), .o_lvbl(n_lvbl), .o_hs(n_hs), .o_vs(n_vs), .o_rgb(n_rgb),
     .req(vid_req), .gnt(vid_gnt), .busy(vid_busy), .ready(vid_ready), .burstcnt(vid_burstcnt), .addr(vid_addr), .dout(ddr_dout), .rd(vid_rd), .we(vid_we), .din(vid_din) );
 ss_aud u_aud( .clk(clk), .net(net), .run(show), .il(c_l), .ir(c_rr), .ol(n_l), .or_(n_r), .smp(n_smp) );
 assign {LHBL,LVBL,HS,VS,red,green,blue} = net ? {n_lhbl,n_lvbl,n_hs,n_vs,n_rgb} : show ? {c_lhbl,c_lvbl,c_hs,c_vs,c_r,c_g,c_b} : hv;
@@ -161,7 +161,7 @@ end
 
 ss_engine u_engine(
     .loc({~coin[0],~cab_1p[0],~joystick1}), .dips(dipsw), .romcrc(~romcrc),
-    .clk(clk), .clk24(clk24), .rst(e_rst), .quit(late_g), .en96(en96), .en48(en48), .ph24(ph24), .frozen(frozen), .net(net), .hidden(hidden), .in1(in1), .in2(in2),
+    .clk(clk), .clk24(clk24), .rst(e_rst), .quit(late_g), .en96(en96), .en48(en48), .ph24(ph24), .frozen(frozen), .al(al), .net(net), .hidden(hidden), .in1(in1), .in2(in2),
     .lvbl(c_lvbl), .core_cmd(core_cmd), .pin_cmd(cmd), .pin_ba(SDRAM_BA), .pin_a10(SDRAM_A[10]),
     .ss_mode(ss_mode), .ss_si96(si96), .ss_so96(so96), .ss_si48(si48), .ss_so48(so48), .ss_addr(ss_addr), .ss_wdat(ss_wdat), .ss_we(ss_we), .ss_rea(ss_rea), .ss_reb(ss_reb),
     .ss_rom(ss_rom), .ss_rsel(ss_rsel), .ss_rdat(ss_rdat),

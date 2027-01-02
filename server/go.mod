@@ -1,3 +1,3 @@
-module cps2net-server
+module cps2opennet-server
 
 go 1.22

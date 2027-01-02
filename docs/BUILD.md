@@ -18,10 +18,10 @@ Everything here was built on Ubuntu Linux. ROMs are not needed to build.
 Needs `make` and `arm-linux-gnueabihf-gcc`.
 ```
 cd program
-make build/arm/cps2net build/arm/cps2menu
+make build/arm/cps2opennet build/arm/cps2menu
 make -C cps2test-1.0 build/arm/cps2test
 ```
-Copy the three files to `sd-card/cps2net/`. With gcc 13.3.0 they come out identical, byte for byte, to the released ones. `cps2test` has its own copy of the sources because the released one is slightly older than the rest: it is the version that ran on real hardware. `make build/arm/cps2test` builds the current one, which has only been tested on a PC.
+Copy the three files to `sd-card/cps2opennet/`. With gcc 13.3.0 they come out identical, byte for byte, to the released ones. `cps2test` has its own copy of the sources because the released one is slightly older than the rest: it is the version that ran on real hardware. `make build/arm/cps2test` builds the current one, which has only been tested on a PC.
 
 ## Program tests (PC)
 Needs `gcc` with the sanitizers, and Python 3. The FPGA is replaced by a model, so no MiSTer is needed.
@@ -37,9 +37,9 @@ Needs Go 1.22 or newer, nothing else.
 ```
 cd server
 go test ./...
-for a in amd64 arm64 arm; do CGO_ENABLED=0 GOOS=linux GOARCH=$a GOARM=7 go build -buildvcs=false -trimpath -ldflags "-s -w" -o bin/cps2net-server-$a .; done
+for a in amd64 arm64 arm; do CGO_ENABLED=0 GOOS=linux GOARCH=$a GOARM=7 go build -buildvcs=false -trimpath -ldflags "-s -w" -o bin/cps2opennet-server-$a .; done
 ```
-`program/tests/rooms.py` plays a whole match through the server, behind two simulated home routers, and checks that the address of the other player is in no packet. It needs root, `iptables`, `pyte`, `make all build/cps2menu` and the amd64 server copied to `program/build/cps2net-server`. `tm_rooms.py` tests the room pages of the menu.
+`program/tests/rooms.py` plays a whole match through the server, behind two simulated home routers, and checks that the address of the other player is in no packet. It needs root, `iptables`, `pyte`, `make all build/cps2menu` and the amd64 server copied to `program/build/cps2opennet-server`. `tm_rooms.py` tests the room pages of the menu.
 
 ## Core
 Base: [jtcores](https://github.com/jotego/jtcores) commit `8eb37139863520b478a80d3e1f486da5433585c6`, with its submodules. Compiler: Quartus 20.1.1 Lite, the one in the Docker image `jotego/jtcore20`.
@@ -49,12 +49,12 @@ Base: [jtcores](https://github.com/jotego/jtcores) commit `8eb37139863520b478a80
    ```
    python3 core/quartus/apply.py <jtcores tree> core/netlist
    ```
-3. Compile. The released core uses seed 5:
+3. Compile. The 1.6 core uses seed 2 (the one of 1.0 and 1.5 used seed 5):
    ```
-   jtcore cps2 -mister --nodbg --nolinter --seed 5
+   jtcore cps2 -mister --nodbg --nolinter --seed 2
    ```
 4. Check the timing at every corner of the chip, with `quartus_sta -t core/quartus/corners.tcl jtcps2` in the project folder.
-5. Rename the result to `jtcps2net.rbf`.
+5. Rename the result to `jtcps2opennet.rbf`.
 
 ### Generating the netlist again
 Needed only if you change jtcores or `core/tools`. Needs Yosys 0.33, [sv2v](https://github.com/zachjs/sv2v) and a second jtcores tree, not modified, where the MiSTer project of `cps2` has already been generated.

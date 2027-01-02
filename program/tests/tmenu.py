@@ -1,8 +1,8 @@
 import os,pty,select,time,subprocess,sys,struct,fcntl,termios,shutil,pyte
 BIN=__import__('os').path.dirname(__import__('os').path.abspath(__file__))+'/../build/menusan'; U,D,L,R=b'\x1b[A',b'\x1b[B',b'\x1b[D',b'\x1b[C'
 class S:
-    def __init__(s,root,cols=80,rows=30,ns=None,lan='/tmp/cps2net-tests/lan.ini',bin=BIN):
-        cmd=[bin,root+'/cps2net',root+'/_Arcade/cores/jtcps2net.rbf',lan]
+    def __init__(s,root,cols=80,rows=30,ns=None,lan='/tmp/cps2opennet-tests/lan.ini',bin=BIN):
+        cmd=[bin,root+'/cps2opennet',root+'/_Arcade/cores/jtcps2opennet.rbf',lan]
         if ns: cmd=['ip','netns','exec',ns]+cmd
         m,sl=pty.openpty(); fcntl.ioctl(sl,termios.TIOCSWINSZ,struct.pack('HHHH',rows,cols,0,0)); s.p=subprocess.Popen(cmd,stdin=sl,stdout=sl,stderr=subprocess.PIPE,preexec_fn=os.setsid); os.close(sl); s.m=m; s.s=pyte.Screen(cols,rows); s.st=pyte.ByteStream(s.s)
     def pump(s,t=.25):
@@ -22,4 +22,4 @@ class S:
         if r is None: s.p.kill()
         x=s.p.stderr.read().decode(); os.close(s.m); return r,x[:300]
 def root(n):
-    d=f'/tmp/cps2net-tests/mr{n}'; shutil.rmtree(d,ignore_errors=True); os.makedirs(d+'/cps2net'); os.makedirs(d+'/_Arcade/cores'); open(d+'/cps2net/cps2net','w').write('prog'); open(d+'/_Arcade/cores/jtcps2net.rbf','w').write('core'); return d
+    d=f'/tmp/cps2opennet-tests/mr{n}'; shutil.rmtree(d,ignore_errors=True); os.makedirs(d+'/cps2opennet'); os.makedirs(d+'/_Arcade/cores'); open(d+'/cps2opennet/cps2opennet','w').write('prog'); shutil.copy(os.path.dirname(os.path.abspath(__file__))+'/../../sd-card/cps2opennet/giochi.txt',d+'/cps2opennet/'); open(d+'/_Arcade/cores/jtcps2opennet.rbf','w').write('core'); return d

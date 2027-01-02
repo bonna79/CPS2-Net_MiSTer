@@ -1,4 +1,4 @@
-"""Two cps2net processes over real UDP sockets on localhost, through tools/proxy, compared with an offline run. GPL-3.0-or-later"""
+"""Two cps2opennet processes over real UDP sockets on localhost, through tools/proxy, compared with an offline run. GPL-3.0-or-later"""
 import json, os, subprocess, tempfile, time, threading, itertools, hashlib, signal
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); BIN = os.environ.get('CPSNET_BIN', ROOT + '/build')
 import socket
@@ -19,10 +19,10 @@ KEY = hashlib.sha256(b'test key').hexdigest(); ROM = hashlib.sha256(b'test rom')
 def lines(p):
     try: return open(p).read().split('\n')[:-1]
     except FileNotFoundError: return []
-def run(name, frames=600, delay=2, delay2=None, net={}, seeds=(1, 2), rate=1.0, env={}, env1={}, env2={}, js1={}, js2={}, relay=False, direct=True, hash_all=1, exe='cps2net', wrap=(), backend='mock',
+def run(name, frames=600, delay=2, delay2=None, net={}, seeds=(1, 2), rate=1.0, env={}, env1={}, env2={}, js1={}, js2={}, relay=False, direct=True, hash_all=1, exe='cps2opennet', wrap=(), backend='mock',
         scale=1.0, workdir=None, after=None, wall=None, offline='offline', keep=False, pseed=7, start_gap=0):
     """returns {'p':[stats1,stats2],'code':[..],'result':[..],'proxy':{..},'check':{..}}"""
-    d = workdir or tempfile.mkdtemp(prefix='cps2net-'); os.makedirs(d, exist_ok=True)
+    d = workdir or tempfile.mkdtemp(prefix='cps2opennet-'); os.makedirs(d, exist_ok=True)
     l1, l2, pa, pb, pr = ports(5); wall = wall or frames * 0.0168 * 6 * scale + 60
     rt = ('chrt', '-f', '5') if os.environ.get('CPSNET_RT') else ()      # real-time priority: the timing then depends little on what else runs on the machine
     px = subprocess.Popen([*rt, BIN + '/proxy', str(1e9), str(scale), str(pseed), str(pa), str(l1), str(pb), str(l2), str(pr if relay else 0)] + [f'{k}={v}' for k, v in net.items()], stdout=subprocess.PIPE, text=True)

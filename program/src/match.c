@@ -1,4 +1,4 @@
-/* cps2net: plays one match described by the JSON file of SPEC.md. GPL-3.0-or-later
+/* cps2opennet: plays one match described by the JSON file of SPEC.md. GPL-3.0-or-later
    Everything that is not in SPEC.md comes from CPSNET_* environment variables and exists for the tests (list in REPORT.md). */
 #define _GNU_SOURCE
 #include "platform.h"
@@ -103,12 +103,22 @@ static int write_result(const char *json, uint32_t frames, const char *reason, i
 static char shown[2][32];
 /* on the picture, only while the core is stopped; called without the mutex */
 static void notice(const char *a, const char *b) { if (!B.notice || (!strcmp(a, shown[0]) && !strcmp(b, shown[1]))) return; snprintf(shown[0], 32, "%s", a); snprintf(shown[1], 32, "%s", b); B.notice(B.ops.ctx, a, b); }
+/* The other player has left and this is player 2: given back to its own pins, the core would take this pad as player 1's and the character of who stayed would
+   stand still against the computer. So a process of its own keeps playing with the pad on player 2's side, until the core goes away or somebody stops it.
+   The match itself ends here: its result is written at once. Called with no other thread alive. 1: the core now belongs to the new process */
+static int play_alone(void) {
+    fflush(0); pid_t p = fork(); if (p < 0) { perror("fork"); return 0; } if (p) return 1;
+    setsid(); int z = open("/dev/null", O_RDWR); if (z >= 0) { dup2(z, 0); dup2(z, 1); dup2(z, 2); if (z > 2) close(z); }
+    g_after_post = 0; if (sock >= 0) close(sock);
+    while (!g_stop) { core_input_t v = local_input(); if (B.ops.run_frame(B.ops.ctx, 0, v, 0)) _exit(0); }     /* core gone: nothing more to say to it */
+    B.close(B.ops.ctx); _exit(0);
+}
 static int send_due; static int64_t t_done, gap_us, core_us; static uint64_t ngap, ncore;
 static void after_post_locked(void) { if (send_due) { send_due = 0; net_send_data(&N, now_us()); } }
 static void after_post(void) { pthread_mutex_lock(&mu); after_post_locked(); pthread_mutex_unlock(&mu); }
 int main(int argc, char **argv) {
     if (argc != 2) { fprintf(stderr, "usage: %s match.json\n", argv[0]); return 4; }
-    const char *err = 0, *reason = "bad_setup"; int code = 4, opened = 0; pthread_t rx, ht; int threads = 0; uint8_t *snap = 0;
+    const char *err = 0, *reason = "bad_setup"; int code = 4, opened = 0, alone = 0; pthread_t rx, ht; int threads = 0; uint8_t *snap = 0;
     char *txt = calloc(1, 65537); FILE *jf = fopen(argv[1], "rb"); size_t len = jf ? fread(txt, 1, 65537, jf) : 0; if (jf) fclose(jf);
     if (!jf) { perror(argv[1]); free(txt); return 4; }
     if (len > 65536) err = "file too large"; else setup_parse(txt, len, &S, &err);
@@ -216,6 +226,7 @@ int main(int argc, char **argv) {
     else if (strstr(reason, "mismatch")) { w1 = "FILE DIVERSI"; w2 = "COPIA LO STESSO PACCHETTO"; } else if (code == 4 && strcmp(reason, "core_error")) { w1 = "PARTITA NON AVVIATA"; w2 = "RIPROVA"; }
     int64_t t_said = now_us(); int said = w1 && B.notice && !g_stop && !fatal; if (said) { pthread_mutex_unlock(&mu); notice(w1, w2); pthread_mutex_lock(&mu); }
     while (N.bye_reason && !net_closed(&N, now_us())) { pthread_mutex_unlock(&mu); int64_t n = (int64_t)(5e6 * g_scale); if (n > 50000000) n = 50000000; struct timespec t = {0, n}; nanosleep(&t, 0); pthread_mutex_lock(&mu); }
+    alone = said && S.player == 2 && R.cur && (!strcmp(reason, "peer_lost") || !strcmp(reason, "peer_core_error") || !strcmp(reason, "peer_quit"));
     if (said) __atomic_store_n(&stop_rx, 1, __ATOMIC_RELAXED);      /* over: do not answer to anybody while the notice is shown */
     while (said && !g_stop && now_us() - t_said < envd("CPSNET_SAY_MS", 5000) * 1000) { pthread_mutex_unlock(&mu); usleep(20000); pthread_mutex_lock(&mu); }
     if (code == 0 && N.end == END_DESYNC) { reason = "desync"; code = 3; }        /* seen in the very last hashes */
@@ -240,6 +251,7 @@ done:
     if (f_inp) fclose(f_inp);
     if (f_run) fclose(f_run);
     uint32_t fr = R.verified; if (write_result(argv[1], fr, reason, code == 3)) { fprintf(stderr, "result file not written\n"); if (!code) code = 4; }
+    if (alone && !g_stop && play_alone()) { opened = 0; fprintf(stderr, "the other player has left: player 2 goes on alone\n"); }
     if (opened && B.close) B.close(B.ops.ctx);
     if (sock >= 0) close(sock);
     if (threads) net_free(&N);

@@ -25,7 +25,7 @@ def go(kill,delay2):
             if s!=last[i]: last[i]=s; print(f'   {time.time()-t0:5.1f} s  screen {i+1}: {s[0]} / {s[1]}',flush=True)
     for i in (1,2):
         json.dump(dict(version=1,match_id='x',game='ssf2xj',rom_sha256='11'*32,player=i,local_port=25000+i,peer=dict(ip='127.0.0.1',port=25003-i),relay=None,key='22'*32,delay=0),open(f'{T}{i}.json','w'))
-        ps.append(subprocess.Popen([B+'cps2net',f'{T}{i}.json'],env=dict(os.environ,CPSNET_DDR_DEV=f'{T}d{i}',CPSNET_DDR_BASE='0',CPSNET_LIMIT='0' if kill else '120',CPSNET_STATS=f'{T}{i}.st',CPSNET_SETUP_MS='6000' if delay2>6 else '20000'),stderr=subprocess.DEVNULL))
+        ps.append(subprocess.Popen([B+'cps2opennet',f'{T}{i}.json'],env=dict(os.environ,CPSNET_DDR_DEV=f'{T}d{i}',CPSNET_DDR_BASE='0',CPSNET_LIMIT='0' if kill else '120',CPSNET_STATS=f'{T}{i}.st',CPSNET_SETUP_MS='6000' if delay2>6 else '20000'),stderr=subprocess.DEVNULL))
         if i==1:
             e=time.time()+delay2
             while time.time()<e: look(); time.sleep(.1)

@@ -13,6 +13,7 @@ module ss_engine #(
     output reg        en96=1, en48=1,               // clock gates
     output reg        ph24,                         // clk24/2, part of the state
     output reg        frozen=0,                     // starts at 0: it holds back the reset
+    input             al,                           // end of a net game: the raster is in step with the core
     output reg        net=0, hidden=0,
     output reg [11:0] in1, in2,                     // SPEC bit order, 1 = pressed
     input      [11:0] loc,                          // what the local player presses now, SPEC bit order
@@ -345,7 +346,7 @@ reg  [ 3:0] c; reg [3:0] ci; reg [11:0] loc_r, loc_w; reg [11:0] cw; reg pend, l
 wire idle_ok = nidle>=3'd3 && idle_s;
 wire at_sync = ph==2'd3 && armed && !frozen && lvh==3'b111 && idle_ok;
 assign stop  = at_sync && (net || pend) && c==C_RUN;
-assign go    = c==C_GO && ph==2'd3 && cw==0 && sd_idle && !mw_req;
+assign go    = c==C_GO && ph==2'd3 && cw==0 && sd_idle && !mw_req && (!leave || !net); // out of a net game only when the raster is in step, one frame at most
 always @(posedge clk) begin
     start<=0; lv_l<=lvbl & ~frozen; loc_r<=loc;
     if( cw!=0 ) cw<=cw-12'd1;
@@ -395,7 +396,7 @@ always @(posedge clk) begin
             end
         end
     C_GO: begin
-            if( leave ) begin net<=0; hidden<=0; end
+            if( leave && (al || quit) ) begin net<=0; hidden<=0; end
             if( go ) begin frozen<=0; eng_pins<=0; leave<=0; c<=C_RUN; end
         end
     default: c<=C_BOOT;

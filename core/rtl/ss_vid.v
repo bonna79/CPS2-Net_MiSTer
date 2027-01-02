@@ -9,6 +9,7 @@ module ss_vid #( parameter [28:0] BASE=29'h07D0_0000 )(                       //
     input      [23:0] rgb,
     // raster
     output            cen, cen2,
+    output reg        al=0,                                                   // net game: the raster is where the core stopped, the core can take over without a jump
     output reg        o_lhbl, o_lvbl, o_hs, o_vs,
     output     [23:0] o_rgb,
     // DDR3 port
@@ -22,7 +23,7 @@ module ss_vid #( parameter [28:0] BASE=29'h07D0_0000 )(                       //
 );
 localparam [8:0] W=9'd384, H=9'd224, HB1=9'd94, VB1=9'd26;                   // first visible pixel after the start of HS, first visible line after the start of VS
 // ---------------- raster. {vc,hc}: pixel at the outputs now
-reg  [3:0] div=0; reg [8:0] hc=0, vc=0; reg vs_l=0;
+reg  [3:0] div=0; reg [8:0] hc=0, vc=0; reg vs_l=0; reg net_l=0; reg [17:0] home=0;
 wire       ecen = net ? div==0 : core_cen;
 wire       lock = !net && core_cen && vs && !vs_l;                           // the core shows pixel 0 of line 0
 wire [8:0] hc0 = lock ? 9'd0 : hc, vc0 = lock ? 9'd0 : vc;
@@ -34,6 +35,9 @@ always @(posedge clk) begin
         hc<=hn; vc<=vn; o_hs<=hn<9'd38; o_vs<=vn<9'd4; o_lhbl<=hn>=HB1 && hn<HB1+W; o_lvbl<=act_n;
     end
     if( core_cen ) vs_l<=vs;
+    // the core always stops at the same point of its frame: the place of the raster at the first stop, when it still follows the core
+    net_l<=net; if( net && !net_l ) home<={vc,hc};
+    al<=net && net_l && {vc,hc}==home;
 end
 assign cen = div==0, cen2 = div==0 || div==4'd6;
 

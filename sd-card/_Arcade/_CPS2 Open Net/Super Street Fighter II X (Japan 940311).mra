@@ -18,20 +18,20 @@
               https://opensource.org/licenses/gpl-2.0.php
 
 
-              Modified on 31 Dec 2026 for a test build of the core with save states and rollback (jtcps2net).
-              Not made nor supported by Jotego: do not report problems of this build to him.
+              Modified on 31 Dec 2026 for CPS2 Open Net (core jtcps2opennet, with save states and rollback).
+              Not made nor supported by Jotego: report problems of this build to the CPS2 Open Net project.
 -->
 
 <misterromdescription>
     <about author="jotego" webpage="https://patreon.com/jotego" twitter="@topapate" source="https://jotego/jtcores"/>
     <rotation>horizontal</rotation>
-    <name>CPS2 rollback test: Super Street Fighter II X (Japan 940311)</name>
+    <name>CPS2 Open Net: Super Street Fighter II X (Japan 940311)</name>
     <setname>ssf2xjnet</setname>
     <mameversion>0282</mameversion>
     <year>1994</year>
     <manufacturer>Capcom</manufacturer>
     <players>2</players>
-    <rbf>jtcps2net</rbf>
+    <rbf>jtcps2opennet</rbf>
     <joystick>8</joystick>
     <region>Japan</region>
     <rom index="0" zip="ssf2xj.zip|ssf2t.zip|qsound.zip" md5="None" address="0x30000000">

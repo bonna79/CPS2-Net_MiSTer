@@ -8,9 +8,9 @@ case $(uname -m) in
     armv7*|armv8l) a=arm ;;
     *) echo "processore non previsto: $(uname -m)"; exit 1 ;;
 esac
-p=./bin/cps2net-server-$a; o="-listen 0.0.0.0:${PORT:-7100} -rooms ${ROOMS:-200}"
-if [ "$(id -u)" = 0 ] && [ -d /run/cps2net ]; then
-    cp "$p" /run/cps2net/server && chmod 755 /run/cps2net/server || { echo "non riesco a leggere $p"; exit 1; }
-    exec su -s /bin/sh nobody -c "exec /run/cps2net/server $o"
+p=./bin/cps2opennet-server-$a; o="-listen 0.0.0.0:${PORT:-7100} -rooms ${ROOMS:-200}"
+if [ "$(id -u)" = 0 ] && [ -d /run/cps2opennet ]; then
+    cp "$p" /run/cps2opennet/server && chmod 755 /run/cps2opennet/server || { echo "non riesco a leggere $p"; exit 1; }
+    exec su -s /bin/sh nobody -c "exec /run/cps2opennet/server $o"
 fi
 exec "$p" $o
